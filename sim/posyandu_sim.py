@@ -26,17 +26,27 @@ from scipy.stats import norm
 # ---- Table 4.3 and the settings listed in Section 4.9.4 ----
 N_CHILDREN, N_INFANTS = 42, 5          # 37 aged 6-59 months + 5 aged 0-5 months
 N_PREGNANT, N_KADERS, MONTHS = 11, 5, 12
-SCENARIOS = {"A": {"label": "Scenario A (15.2% stunted)", "stunted": 6},
-             "B": {"label": "Scenario B (37.0% stunted)", "stunted": 16}}
+SCENARIOS = {"A": {"label": "Scenario A (15.2% stunted)", "stunted": 6, "share": 0.152},
+             "B": {"label": "Scenario B (37.0% stunted)", "stunted": 16, "share": 0.370}}
 P_ATTEND = 0.67                        # NTT growth-monitoring coverage 2024 (Table 4.2)
-P_WASTED0 = 0.093                      # 28,571 / 307,560 (Table 4.2)
+# Inputs. "data" (default) uses the real figures found later; "v18" keeps the inputs of the first simulation.
+#   KEK in pregnancy: NTT 28.0% (SKI 2023 in Figures, Table 14.48) -> 3 of 11; v18 used the national 16.9-17% -> 2 of 11.
+#   Anaemia in pregnancy: 27.7%, national only (SKI 2023 in Figures, Table 14.46; no province table) -> 3 of 11.
+#   Wasting at the start: A 9.3% (routine records 2024, Table 4.2); B 13.6% (SKI 2023 NTT, Table 14.114: 4.2 + 9.4).
+#   Spread of HAZ and WHZ: SD 1.11 and 0.94 in 31,740 routine measurements, Jeneponto 2024 (D5); v18 used 1.0.
+#   Monthly HAZ change -0.03 under 24 months, 0 after: Jeneponto 2024 age gradient -0.030 / +0.004 per month.
+INPUTS = {
+    "data": {"kek": 3, "wasted": {"A": 0.093, "B": 0.136}, "haz_spread": 1.11, "whz_spread": 0.94},
+    "v18": {"kek": 2, "wasted": {"A": 0.093, "B": 0.093}, "haz_spread": 1.0, "whz_spread": 1.0},
+}
+CFG = INPUTS["data"]
 HAZ_DRIFT_U24, HAZ_SD = -0.03, 0.10    # monthly HAZ change, faltering concentrated under 24 months
 WHZ_SD = 0.10                          # monthly WHZ change (assumption, as for HAZ, no drift)
 P_NO_GAIN = 0.15                       # a weighed child gains no weight (T)
 MODEL_AUC = 0.70                       # stand-in for ifls5-lr-2 (Section 4.7.7)
 TRAIN_PREVALENCE = 0.35                # stunting in the IFLS5 training children
 TOP_HIGH, TOP_MEDIUM = 0.30, 0.60      # app levels: top 30% / top 60% of training children
-PREG = {"kek": 2, "anaemia": 3, "anc_ok": 6}  # of 11 (Table 4.3)
+PREG = {"anaemia": 3, "anc_ok": 6}  # of 11 (Table 4.3); KEK count comes from CFG
 SEED = 42
 
 # Model stand-in: score = d * stunted + e, e ~ N(0, 1) fixed per child, so that AUC = Phi(d / sqrt(2)) = 0.70.
@@ -56,27 +66,29 @@ def _threshold(top: float) -> float:
 T_HIGH, T_MEDIUM = _threshold(TOP_HIGH), _threshold(TOP_MEDIUM)
 
 
-def _cohort(rng, n_stunted):
+def _cohort(rng, n_stunted, scenario):
     ages = np.concatenate([rng.uniform(0, 6, N_INFANTS), rng.uniform(6, 60, N_CHILDREN - N_INFANTS)])
-    mu = -2 - norm.ppf(n_stunted / N_CHILDREN)  # about -0.97 (A) and -1.67 (B)
+    sd = CFG["haz_spread"]
+    mu = -2 - sd * norm.ppf(SCENARIOS[scenario]["share"])  # mean set from the scenario share, as in Section 4.2
     while True:
-        haz = rng.normal(mu, 1.0, N_CHILDREN)
+        haz = rng.normal(mu, sd, N_CHILDREN)
         if (haz < -2).sum() == n_stunted:
             break
-    whz = rng.normal(-2 - norm.ppf(P_WASTED0), 1.0, N_CHILDREN)
+    wsd, pw = CFG["whz_spread"], CFG["wasted"][scenario]
+    whz = rng.normal(-2 - wsd * norm.ppf(pw), wsd, N_CHILDREN)
     return ages, haz, whz
 
 
 def _pregnant(rng):
     idx = np.arange(N_PREGNANT)
-    kek = np.isin(idx, rng.choice(idx, PREG["kek"], replace=False))
+    kek = np.isin(idx, rng.choice(idx, CFG["kek"], replace=False))
     anaemia = np.isin(idx, rng.choice(idx, PREG["anaemia"], replace=False))
     low_anc = ~np.isin(idx, rng.choice(idx, PREG["anc_ok"], replace=False))
     return kek, anaemia, low_anc
 
 
-def run_once(rng, n_stunted, rules):
-    ages, haz, whz = _cohort(rng, n_stunted)
+def run_once(rng, n_stunted, rules, scenario):
+    ages, haz, whz = _cohort(rng, n_stunted, scenario)
     model_noise = rng.normal(0, 1, N_CHILDREN)
     seen_haz, seen_whz = haz.copy(), whz.copy()      # month 0: every child registered and measured
     since_measured = np.zeros(N_CHILDREN, int)
@@ -128,7 +140,7 @@ def simulate(rules, runs):
     out = {}
     for key, sc in SCENARIOS.items():
         rng = np.random.default_rng(SEED)
-        per_run = [run_once(rng, sc["stunted"], rules) for _ in range(runs)]
+        per_run = [run_once(rng, sc["stunted"], rules, key) for _ in range(runs)]
         months = {k: np.array([[m[k] for m in r] for r in per_run]) for k in per_run[0][0]}
         means = {k: v.mean(axis=1) for k, v in months.items()}
         summ = {k: {"median": float(np.median(v)), "p5": float(np.percentile(v, 5)), "p95": float(np.percentile(v, 95))}
@@ -186,16 +198,20 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--rules", choices=["current", "earlier", "both"], default="both")
     ap.add_argument("--runs", type=int, default=1000)
+    ap.add_argument("--inputs", choices=list(INPUTS), default="data")
     ap.add_argument("--out", default=str(Path(__file__).parent / "results"))
     a = ap.parse_args()
+    global CFG
+    CFG = INPUTS[a.inputs]
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    print(f"Model stand-in: d = {D:.3f}, thresholds medium {T_MEDIUM:.3f}, high {T_HIGH:.3f}")
+    tag = "" if a.inputs == "data" else f"_{a.inputs}"
+    print(f"Inputs: {a.inputs}. Model stand-in: d = {D:.3f}, thresholds medium {T_MEDIUM:.3f}, high {T_HIGH:.3f}")
     for rules in (["earlier", "current"] if a.rules == "both" else [a.rules]):
         res = simulate(rules, a.runs)
-        (out / f"table_4_16_{rules}.json").write_text(json.dumps(res, indent=1))
-        (out / f"table_4_16_{rules}.md").write_text(table(res, rules) + "\n")
-        figure(res, out / f"figure_4_19_{rules}.png")
-        print(table(res, rules), "\n")
+        (out / f"table_4_16_{rules}{tag}.json").write_text(json.dumps(res, indent=1))
+        (out / f"table_4_16_{rules}{tag}.md").write_text(table(res, f"{rules}, inputs {a.inputs}") + "\n")
+        figure(res, out / f"figure_4_19_{rules}{tag}.png")
+        print(table(res, f"{rules}, inputs {a.inputs}"), "\n")
 
 
 if __name__ == "__main__":
