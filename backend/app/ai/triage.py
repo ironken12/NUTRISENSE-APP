@@ -64,7 +64,7 @@ def triage(
     if urgency == "emergency":
         actions += [_a("go_facility_now", lang), _a("keep_breastfeeding", lang)]
     elif urgency == "doctor_48h":
-        actions.append(_a("doctor_48h", lang))
+        actions += [_a("doctor_48h", lang), _a("kader_visit", lang)]  # Table 4.9: referral and a Kader home visit
     elif urgency == "kader_7d":
         actions.append(_a("kader_visit", lang))
     else:

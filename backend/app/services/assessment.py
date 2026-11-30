@@ -271,7 +271,7 @@ _RULE = {
     "haz_below_-3": ("TB/U di bawah -3 SD", "HAZ below -3"), "whz_below_-2": ("BB/TB di bawah -2 SD", "WHZ below -2"),
     "muac_below_12.5": ("LiLA di bawah 12,5 cm", "MUAC below 12.5 cm"), "haz_below_-2": ("TB/U di bawah -2 SD", "HAZ below -2"),
     "2t": ("berat tidak naik 2 kali (2T)", "no weight gain twice (2T)"),
-    "stunted_with_faltering": ("TB/U di bawah -2 SD disertai 2T atau BB/U di bawah -2 SD", "HAZ below -2 with 2T or WAZ below -2"),
+    "haz_below_-1": ("TB/U di bawah -1 SD", "HAZ below -1"), "1t": ("berat tidak naik di penimbangan terakhir (T)", "no weight gain at the last weighing (T)"),
 }
 _INPUT = {
     "age_months": ("umur", "age"), "sex_male": ("jenis kelamin", "sex"), "birth_weight_g": ("berat lahir", "birth weight"),

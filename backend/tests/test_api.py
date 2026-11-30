@@ -168,7 +168,7 @@ def test_doctor_only_items(client, auth):
 
 def _child_for_review(client):
     """A child the thesis model scores low while the mother's height and education are unknown (no pregnancy record), and
-    whose weight-for-height is low: the WHZ guardrail raises the level and the missing key inputs could change it -> review."""
+    whose weight-for-height is low: the Table 4.9 rule raises the level to high -> review."""
     h = _register(client, f"review-{uuid.uuid4().hex[:6]}@test.id")
     birth = date.today() - timedelta(days=int(20 * 30.44))
     cid = client.post("/api/children", headers=h, json={"name": "Review Child", "sex": "female", "birth_date": birth.isoformat(),
@@ -176,8 +176,8 @@ def _child_for_review(client):
     r = client.post(f"/api/children/{cid}/measurements", headers=h, json={"measured_at": date.today().isoformat(), "weight_kg": 8.6,
                                                                             "height_cm": 82.0, "position": "lying"})
     a = r.json()["assessment"]
-    assert a["features"]["model_level"] == "low" and a["risk_level"] == "medium" and a["needs_review"]
-    assert a["guardrail"] == "wasted_minimum_medium"
+    assert a["features"]["model_level"] == "low" and a["risk_level"] == "high" and a["needs_review"]
+    assert a["guardrail"] == "growth_rule_high"  # Table 4.9: WHZ < -2 is "high"
     return cid
 
 

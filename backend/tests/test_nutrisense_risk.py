@@ -119,20 +119,24 @@ def test_model_level_then_guardrails_only_raise(model):
 
 
 @pytest.mark.parametrize("who,extra,two_t,level,guardrail", [
-    # WHO 2006 / Permenkes 2/2020: WHZ < -2 wasted, < -3 severely wasted; HAZ < -3 severely stunted.
-    ({"whz": -2.4}, {}, None, "medium", "wasted_minimum_medium"),
-    ({"whz": -3.2}, {}, None, "high", "severe_stunting_or_wasting"),
-    ({"haz": -3.1}, {}, None, "high", "severe_stunting_or_wasting"),
-    ({"haz": -2.5}, {}, None, "medium", "stunted_minimum_medium"),
-    # WHO 2013 / Kemenkes 2019: child MUAC (6-59 months) < 12.5 cm moderate, < 11.5 cm severe.
-    ({"muac_cm": 12.0}, {}, None, "medium", "wasted_minimum_medium"),
-    ({"muac_cm": 11.2}, {}, None, "high", "severe_stunting_or_wasting"),
+    # Table 4.9, child criteria for "high" (any one): HAZ < -2, WHZ < -2 (or MUAC < 12.5 cm), oedema, 2T.
+    ({"haz": -2.5}, {}, None, "high", "growth_rule_high"),
+    ({"haz": -3.1}, {}, None, "high", "growth_rule_high"),
+    ({"whz": -2.4}, {}, None, "high", "growth_rule_high"),
+    ({"whz": -3.2}, {}, None, "high", "growth_rule_high"),
+    ({"muac_cm": 12.0}, {}, None, "high", "growth_rule_high"),
+    ({"muac_cm": 11.2}, {}, None, "high", "growth_rule_high"),
+    ({"oedema": True}, {}, None, "high", "growth_rule_high"),
+    ({}, {}, 2, "high", "growth_rule_high"),
+    # "medium" (any one): HAZ from -2 to below -1; no weight gain at the last weighing (T).
+    ({"haz": -1.5}, {}, None, "medium", "growth_rule_medium"),
+    ({}, {}, 1, "medium", "growth_rule_medium"),
+    # None of the above: the model's level stands.
+    ({"haz": -0.5, "whz": 0.2}, {}, 0, "low", None),
     ({"muac_cm": 11.2}, {"age_months": 4}, None, "low", None),  # MUAC cut-offs apply from 6 months
-    # Kemenkes 2020 (Buku KIA): 2T, no weight gain at two weighings in a row: a guardrail, not a model input.
-    ({}, {}, 2, "medium", "two_t_minimum_medium"),
-    ({}, {}, 1, "low", None),
 ])
 def test_who_overrides(model, who, extra, two_t, level, guardrail):
+    """The child criteria of Table 4.9 in the thesis, applied after the model; they can only raise the level."""
     p = model.predict({**LOW, **extra}, who_status=who, weight_not_gaining=two_t)
     assert p.model_level == "low"
     assert p.risk_level == level and p.guardrail == guardrail
@@ -142,25 +146,11 @@ def test_who_overrides(model, who, extra, two_t, level, guardrail):
 
 def test_guardrails_never_lower(model):
     assert model.predict(SICK).model_level == "high"
-    for who in ({"whz": -2.5, "haz": 0.5}, {"haz": -2.5}, {}, {"muac_cm": 12.0}):
-        p = model.predict(SICK, who_status=who, weight_not_gaining=2)
-        # Already high: a rule may be recorded (stunted + 2T), but the level is never lowered and needs no review.
-        assert p.risk_level == "high" and p.guardrail in (None, "stunted_with_faltering") and not p.needs_review
-
-
-@pytest.mark.parametrize("who,two_t,level,guardrail", [
-    ({"haz": -2.4}, 2, "high", "stunted_with_faltering"),             # stunted + 2T
-    ({"haz": -2.4, "waz": -2.6}, 0, "high", "stunted_with_faltering"),  # stunted + underweight
-    ({"haz": -2.4, "waz": -1.5}, 1, "medium", "stunted_minimum_medium"),  # stunted, one T only: at least medium
-    ({"haz": -1.8, "waz": -2.5}, 2, "medium", "two_t_minimum_medium"),  # not stunted: the rule does not apply
-])
-def test_stunted_with_faltering_is_high(model, who, two_t, level, guardrail):
-    """HAZ < -2 together with 2T or WAZ < -2 (each a Posyandu-to-Puskesmas referral reason) sets "high"."""
-    p = model.predict(LOW, who_status=who, weight_not_gaining=two_t)
-    assert p.model_level == "low" and p.risk_level == level
-    if guardrail != "two_t_minimum_medium":
-        assert p.guardrail == guardrail
-    assert p.needs_review
+    for who in ({"whz": -2.5, "haz": 0.5}, {"haz": -2.5}, {}, {"muac_cm": 12.0}, {"haz": -1.5}):
+        for two_t in (0, 1, 2):
+            p = model.predict(SICK, who_status=who, weight_not_gaining=two_t)
+            # Already high: a rule may be recorded, but the level is never lowered and needs no review for it.
+            assert p.risk_level == "high" and p.guardrail in (None, "growth_rule_high") and not p.needs_review
 
 
 def test_no_confidence_review_rule(model):
@@ -274,7 +264,7 @@ def test_app_records_map_to_model_inputs(client):
 
 def test_demo_data_shows_every_level_and_a_review(client):
     """The demo data must not all score high: storyline children with recorded mothers score low, and Selfi (model low,
-    weight-for-height below -2) is raised by the WHO guardrail and waits for a human review."""
+    weight-for-height below -2) is raised by the Table 4.9 rule and waits for a human review."""
     from sqlalchemy import select
 
     from app.database import SessionLocal
@@ -288,8 +278,9 @@ def test_demo_data_shows_every_level_and_a_review(client):
         for name in ("Adel Fanggidae", "Grace Pello", "Kristo Pello"):
             assert by_name[name].features["model_level"] == "low", name
         selfi = by_name["Selfi Manafe"]
-        assert selfi.features["model_level"] == "low" and selfi.risk_level == "medium"
-        assert selfi.guardrail == "wasted_minimum_medium" and selfi.needs_review
+        # Table 4.9: WHZ < -2 is "high" whatever the model says; the rule raised her, so she waits for review.
+        assert selfi.features["model_level"] == "low" and selfi.risk_level == "high"
+        assert selfi.guardrail == "growth_rule_high" and selfi.needs_review
         assert {a.risk_level for a in first.values()} == {"low", "medium", "high"}
 
 

@@ -90,7 +90,7 @@ def _plausible(name: str) -> tuple[float, float]:
 #   2T (no weight gain at two weighings in a row): Kemenkes 2020 (Buku KIA, KBM); a referral trigger for the Posyandu.
 WHZ_WASTED, WHZ_SEVERE = -2.0, -3.0
 HAZ_STUNTED, HAZ_SEVERE = -2.0, -3.0
-WAZ_UNDERWEIGHT = -2.0  # weight-for-age below -2 SD: underweight (WHO 2006; Permenkes 2/2020)
+HAZ_AT_RISK = -1.0  # Table 4.9: HAZ from -2 to below -1 is "medium" (a design choice, to be checked with health workers)
 MUAC_MODERATE_CM, MUAC_SEVERE_CM = 12.5, 11.5
 MUAC_MIN_AGE_MONTHS = 6.0
 
@@ -151,33 +151,31 @@ class Prediction:
 
 
 def who_overrides(who: dict, age_months: float | None, weight_not_gaining: float | None) -> tuple[list[str], list[str]]:
-    """WHO / Kemenkes rules that set a minimum level: (rules for at least "high", rules for at least "medium")."""
-    haz, whz, waz, muac = who.get("haz"), who.get("whz"), who.get("waz"), who.get("muac_cm")
+    """The child criteria of Table 4.9 (thesis): measured values that set a minimum level, applied after the model.
+    Returns (rules for "high", rules for "medium").
+
+    High (any one): HAZ < -2 (stunted), WHZ < -2 or child MUAC < 12.5 cm (wasted), oedema, 2T (no weight gain at two
+    weighings in a row). Danger signs are handled by the caller.
+    Medium (any one): HAZ from -2 to below -1; no weight gain at the last weighing (T).
+    Cut-offs: WHO Child Growth Standards 2006; Permenkes 2/2020; WHO 2013 (MUAC); Kemenkes 2020 Buku KIA (2T)."""
+    haz, whz, muac = who.get("haz"), who.get("whz"), who.get("muac_cm")
     muac_ok = muac is not None and (age_months is None or age_months >= MUAC_MIN_AGE_MONTHS)
+    t = weight_not_gaining or 0
     high, medium = [], []
     if who.get("oedema"):
         high.append("oedema")
-    if whz is not None and whz < WHZ_SEVERE:
-        high.append("whz_below_-3")
-    if muac_ok and muac < MUAC_SEVERE_CM:
-        high.append("muac_below_11.5")
-    if haz is not None and haz < HAZ_SEVERE:
-        high.append("haz_below_-3")
-    # Stunted AND faltering: HAZ < -2 together with 2T (no weight gain at two weighings) or WAZ < -2 (underweight).
-    # Each is a reason to refer a child from the Posyandu to the Puskesmas (Kemenkes); together they set "high".
-    # To verify (clinical sign-off by the expert panel).
-    stunted_faltering = (haz is not None and HAZ_SEVERE <= haz < HAZ_STUNTED
-                         and ((weight_not_gaining is not None and weight_not_gaining >= 2) or (waz is not None and waz < WAZ_UNDERWEIGHT)))
-    if stunted_faltering:
-        high.append("stunted_with_faltering")
-    if whz is not None and WHZ_SEVERE <= whz < WHZ_WASTED:
-        medium.append("whz_below_-2")
-    if muac_ok and MUAC_SEVERE_CM <= muac < MUAC_MODERATE_CM:
-        medium.append("muac_below_12.5")
-    if haz is not None and HAZ_SEVERE <= haz < HAZ_STUNTED:
-        medium.append("haz_below_-2")  # to verify (clinical sign-off): HAZ -2..-3 keeps "at least medium"
-    if weight_not_gaining is not None and weight_not_gaining >= 2:
-        medium.append("2t")
+    if whz is not None and whz < WHZ_WASTED:
+        high.append("whz_below_-3" if whz < WHZ_SEVERE else "whz_below_-2")
+    if muac_ok and muac < MUAC_MODERATE_CM:
+        high.append("muac_below_11.5" if muac < MUAC_SEVERE_CM else "muac_below_12.5")
+    if haz is not None and haz < HAZ_STUNTED:
+        high.append("haz_below_-3" if haz < HAZ_SEVERE else "haz_below_-2")
+    if t >= 2:
+        high.append("2t")
+    if haz is not None and HAZ_STUNTED <= haz < HAZ_AT_RISK:
+        medium.append("haz_below_-1")
+    if t == 1:
+        medium.append("1t")
     return high, medium
 
 
@@ -223,16 +221,9 @@ class RiskModel:
         if danger_signs:
             guardrail, level_idx = "danger_signs_present", 2
         elif high_rules:
-            only_faltering = set(high_rules) == {"stunted_with_faltering"}
-            guardrail, level_idx = ("stunted_with_faltering" if only_faltering else "severe_stunting_or_wasting"), 2
+            guardrail, level_idx = "growth_rule_high", 2  # Table 4.9 child criteria for "high"
         elif medium_rules and level_idx < 1:
-            level_idx = 1
-            if {"whz_below_-2", "muac_below_12.5"} & set(medium_rules):
-                guardrail = "wasted_minimum_medium"
-            elif "haz_below_-2" in medium_rules:
-                guardrail = "stunted_minimum_medium"
-            else:
-                guardrail = "two_t_minimum_medium"
+            guardrail, level_idx = "growth_rule_medium", 1  # Table 4.9 child criteria for "medium"
 
         confidence = float(p)
         # Missing data: a key input that is missing or was rejected makes the result "incomplete" (always shown as a plain

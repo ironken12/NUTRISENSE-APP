@@ -1,5 +1,5 @@
 {
- "run_date": "2026-11-27",
+ "run_date": "2026-11-30",
  "cases": [
   {
    "case": "Low risk (4.9.1)",
@@ -55,8 +55,8 @@
      "Risiko tinggi: Natalia Sabu",
      "Perlu kunjungan: Petrus Lay",
      "Perlu kunjungan: Lusia Bani",
-     "Risiko tinggi: Junita Tallo",
-     "Perlu kunjungan: Vinsensius Lay"
+     "Perlu kunjungan: Imanuel Kase",
+     "Risiko tinggi: Junita Tallo"
     ],
     "officer": [
      "Risiko tinggi: Elias Seran",
@@ -124,7 +124,7 @@
    ],
    "cases": [
     {
-     "id": 44,
+     "id": 46,
      "status": "open",
      "priority": "medium",
      "urgency": "kader_7d",
@@ -133,7 +133,7 @@
    ],
    "supply_requests": [
     {
-     "id": 41,
+     "id": 42,
      "status": "pending_approval",
      "items": [
       "ors_zinc",
@@ -156,7 +156,7 @@
      "Risiko tinggi: Natalia Sabu",
      "Perlu kunjungan: Petrus Lay",
      "Perlu kunjungan: Lusia Bani",
-     "Risiko tinggi: Junita Tallo"
+     "Perlu kunjungan: Imanuel Kase"
     ],
     "officer": [
      "Perlu kunjungan: Wf Moda",
@@ -168,10 +168,10 @@
     ]
    },
    "after_approval_mother_view": {
-    "pickup_code": "663232",
+    "pickup_code": "142123",
     "has_qr": true,
     "locker": "Loker Posyandu Oesapa",
-    "expires_at": "2026-11-30T16:36:17.001334+00:00"
+    "expires_at": "2026-12-03T07:53:28.926794+00:00"
    },
    "after_approval": {
     "approve_http": 200,
@@ -228,10 +228,10 @@
     "T"
    ],
    "not_gaining": 2,
-   "model_level": "high",
+   "model_level": "medium",
    "final_level": "high",
    "p_stunting": 0.3224,
-   "guardrail": "stunted_with_faltering",
+   "guardrail": "growth_rule_high",
    "needs_review": true,
    "missing_inputs": [
     "birth_weight_g",
@@ -255,11 +255,12 @@
     "actions": [
      "Rujuk ke Puskesmas: periksakan anak ke dokter dalam 48 jam. Kader akan membantu rujukan.",
      "Paket gizi akan disiapkan di loker N.E.X.U.S. terdekat. Anda akan menerima kode pengambilan.",
+     "Kader akan melakukan kunjungan rumah dalam 7 hari untuk pengukuran ulang dan konseling gizi.",
      "Ikuti rencana gizi mingguan di aplikasi."
     ]
    },
    "reasons": [
-    "Tingkat risiko dinaikkan sesuai batas WHO/Kemenkes: TB/U di bawah -2 SD disertai 2T atau BB/U di bawah -2 SD, TB/U di bawah -2 SD, berat tidak naik 2 kali (2T)",
+    "Tingkat risiko dinaikkan sesuai batas WHO/Kemenkes: TB/U di bawah -2 SD, berat tidak naik 2 kali (2T)",
     "Tinggi badan menurut umur di bawah -2 SD / stunting (TB/U -2,4)",
     "Berat badan menurut umur rendah (BB/U -2,7)",
     "Berat tidak naik 2 kali berturut-turut (2T)",
@@ -267,7 +268,7 @@
    ],
    "cases": [
     {
-     "id": 45,
+     "id": 47,
      "status": "open",
      "priority": "high",
      "urgency": "doctor_48h",
@@ -276,7 +277,7 @@
    ],
    "supply_requests": [
     {
-     "id": 42,
+     "id": 43,
      "status": "pending_approval",
      "items": [
       "pmt_biscuit",
@@ -309,10 +310,10 @@
     ]
    },
    "after_approval_mother_view": {
-    "pickup_code": "045103",
+    "pickup_code": "417213",
     "has_qr": true,
     "locker": "Loker Posyandu Oesapa",
-    "expires_at": "2026-11-30T16:36:17.211782+00:00"
+    "expires_at": "2026-12-03T07:53:29.122415+00:00"
    },
    "after_approval": {
     "approve_http": 200,
@@ -382,7 +383,7 @@
    "measurement_result": {
     "measurement": {
      "id": 42,
-     "measured_at": "2026-11-27",
+     "measured_at": "2026-11-30",
      "gestational_weeks": 20.0,
      "muac_cm": 22.8,
      "hb_g_dl": 10.4,
@@ -404,7 +405,7 @@
    },
    "supply_requests": [
     {
-     "id": 43,
+     "id": 44,
      "status": "pending_approval",
      "items": [
       "pmt_bumil",
@@ -439,10 +440,10 @@
     "ambulance": "119"
    },
    "after_approval_mother_view": {
-    "pickup_code": "842808",
+    "pickup_code": "336467",
     "has_qr": true,
     "locker": "Loker Posyandu Oesapa",
-    "expires_at": "2026-11-30T16:36:17.413821+00:00"
+    "expires_at": "2026-12-03T07:53:29.309063+00:00"
    },
    "after_approval": {
     "approve_http": 200,
@@ -538,11 +539,11 @@
       "to_week": 12,
       "target_week": 10,
       "doctor": true,
-      "window_start": "2026-07-10",
-      "window_end": "2026-10-08",
-      "target_date": "2026-09-18",
+      "window_start": "2026-07-13",
+      "window_end": "2026-10-11",
+      "target_date": "2026-09-21",
       "status": "done",
-      "visit_date": "2026-09-11",
+      "visit_date": "2026-09-14",
       "place": null
      },
      {
@@ -552,11 +553,11 @@
       "to_week": 24,
       "target_week": 18,
       "doctor": false,
-      "window_start": "2026-10-09",
-      "window_end": "2026-12-31",
-      "target_date": "2026-11-13",
+      "window_start": "2026-10-12",
+      "window_end": "2027-01-03",
+      "target_date": "2026-11-16",
       "status": "done",
-      "visit_date": "2026-10-30",
+      "visit_date": "2026-11-02",
       "place": null
      },
      {
@@ -566,9 +567,9 @@
       "to_week": 24,
       "target_week": 23,
       "doctor": false,
-      "window_start": "2026-10-09",
-      "window_end": "2026-12-31",
-      "target_date": "2026-12-18",
+      "window_start": "2026-10-12",
+      "window_end": "2027-01-03",
+      "target_date": "2026-12-21",
       "status": "due",
       "visit_date": null,
       "place": null
@@ -580,9 +581,9 @@
       "to_week": 42,
       "target_week": 30,
       "doctor": false,
-      "window_start": "2027-01-01",
-      "window_end": "2027-05-06",
-      "target_date": "2027-02-05",
+      "window_start": "2027-01-04",
+      "window_end": "2027-05-09",
+      "target_date": "2027-02-08",
       "status": "upcoming",
       "visit_date": null,
       "place": null
@@ -594,9 +595,9 @@
       "to_week": 42,
       "target_week": 34,
       "doctor": true,
-      "window_start": "2027-01-01",
-      "window_end": "2027-05-06",
-      "target_date": "2027-03-05",
+      "window_start": "2027-01-04",
+      "window_end": "2027-05-09",
+      "target_date": "2027-03-08",
       "status": "upcoming",
       "visit_date": null,
       "place": null
@@ -608,9 +609,9 @@
       "to_week": 42,
       "target_week": 38,
       "doctor": false,
-      "window_start": "2027-01-01",
-      "window_end": "2027-05-06",
-      "target_date": "2027-04-02",
+      "window_start": "2027-01-04",
+      "window_end": "2027-05-09",
+      "target_date": "2027-04-05",
       "status": "upcoming",
       "visit_date": null,
       "place": null
@@ -623,9 +624,9 @@
      "to_week": 24,
      "target_week": 23,
      "doctor": false,
-     "window_start": "2026-10-09",
-     "window_end": "2026-12-31",
-     "target_date": "2026-12-18",
+     "window_start": "2026-10-12",
+     "window_end": "2027-01-03",
+     "target_date": "2026-12-21",
      "status": "due",
      "visit_date": null,
      "place": null
