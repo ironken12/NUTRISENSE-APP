@@ -182,7 +182,7 @@ class CaseUpdateIn(BaseModel):
 class SupplyRequestIn(BaseModel):
     child_id: int
     items: list[dict] = Field(min_length=1, description="[{item_key, quantity}]")
-    urgency: str = Field(default="routine", pattern="^(routine|kader_7d|doctor_48h|emergency)$")
+    urgency: str = Field(default="routine", pattern="^(routine|routine_followup|kader_7d|doctor_48h|emergency)$")
 
 
 class ApproveIn(BaseModel):

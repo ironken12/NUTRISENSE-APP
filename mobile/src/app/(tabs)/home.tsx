@@ -18,7 +18,7 @@ import { colors, glass, radius, statusColor, Tone } from '../../theme';
 import { Icon } from '../../components/Icon';
 
 const STATUS_RANK: Record<string, number> = { urgent: 0, action: 1, monitor: 2, info: 3, ai: 3, unknown: 4, ok: 5 };
-const URGENCY_RANK: Record<string, number> = { emergency: 0, doctor_48h: 1, kader_7d: 2, routine: 3 };
+const URGENCY_RANK: Record<string, number> = { emergency: 0, doctor_48h: 1, kader_7d: 2, routine_followup: 3, routine: 4 };
 const RISK_RANK: Record<string, number> = { high: 0, medium: 1, low: 2 };
 
 /** Lower sorts first: status, then how soon care is needed, then risk, then 2T (weight not gaining twice). */

@@ -2,6 +2,9 @@
 from functools import lru_cache
 from pathlib import Path
 
+from typing import Literal
+
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -38,6 +41,12 @@ class Settings(BaseSettings):
     # Risk-model confidence below which a human must review the assessment (human-in-the-loop).
 
     # N.E.X.U.S. simulation parameters
+
+    # How a medium-risk child is followed up (thesis Table 4.9): "home_visit" = Kader home visit within 7 days (default);
+    # "next_posyandu" = measured again at the next posyandu session (the alternative for the expert review, Section 4.9.5).
+    # Read from MEDIUM_FOLLOWUP (or NUTRISENSE_MEDIUM_FOLLOWUP).
+    medium_followup: Literal["home_visit", "next_posyandu"] = Field(
+        default="home_visit", validation_alias=AliasChoices("MEDIUM_FOLLOWUP", "NUTRISENSE_MEDIUM_FOLLOWUP"))
 
     seed_demo_data: bool = True
     # Demo accounts share one known password, so production refuses to seed them unless this is set on purpose

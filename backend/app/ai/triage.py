@@ -4,6 +4,7 @@ Urgency tiers
   emergency   - danger signs: go to Puskesmas / hospital now
   doctor_48h  - high risk: doctor consultation within 48 hours
   kader_7d    - medium risk: Kader home visit within 7 days
+  routine_followup - medium risk with MEDIUM_FOLLOWUP=next_posyandu: measured again at the next posyandu session
   routine     - low risk: continue monthly Posyandu monitoring
 """
 from __future__ import annotations
@@ -25,6 +26,7 @@ _ACTIONS = {
     "go_facility_now": {"id": "Segera bawa anak ke Puskesmas atau rumah sakit terdekat sekarang.", "en": "Take the child to the nearest Puskesmas or hospital now."},
     "keep_breastfeeding": {"id": "Tetap berikan ASI/minum sedikit-sedikit tapi sering selama perjalanan.", "en": "Keep breastfeeding / giving small frequent sips on the way."},
     "doctor_48h": {"id": "Rujuk ke Puskesmas: periksakan anak ke dokter dalam 48 jam. Kader akan membantu rujukan.", "en": "Referral to the Puskesmas: see a doctor within 48 hours. The Kader will help with the referral."},
+    "next_posyandu": {"id": "Bawa anak ke Posyandu berikutnya untuk diukur ulang dan konseling gizi.", "en": "Bring the child to the next Posyandu session to be measured again and for feeding counselling."},
     "kader_visit": {"id": "Kader akan melakukan kunjungan rumah dalam 7 hari untuk pengukuran ulang dan konseling gizi.", "en": "A Kader will visit within 7 days to re-measure and give feeding counselling."},
     "posyandu_monthly": {"id": "Lanjutkan penimbangan dan pengukuran rutin setiap bulan di Posyandu.", "en": "Continue monthly weighing and measuring at the Posyandu."},
     "follow_nutrition_plan": {"id": "Ikuti rencana gizi mingguan di aplikasi.", "en": "Follow the weekly nutrition plan in the app."},
@@ -48,13 +50,19 @@ def triage(
     intake: dict | None = None,
     lang: str = "id",
     weight_not_gaining: float = 0,
+    medium_followup: str | None = None,
 ) -> dict:
     intake = intake or {}
+    if medium_followup is None:
+        from ..config import get_settings
+        medium_followup = get_settings().medium_followup
     # Oedema of both feet is a sign of severe acute malnutrition (IMCI): refer now, like a danger sign.
     if danger_signs or z.get("oedema"):
         urgency, referral = "emergency", "emergency"
     elif risk_level == "high":
         urgency, referral = "doctor_48h", "doctor"
+    elif risk_level == "medium" and medium_followup == "next_posyandu":
+        urgency, referral = "routine_followup", "kader"
     elif risk_level == "medium":
         urgency, referral = "kader_7d", "kader"
     else:
@@ -67,6 +75,8 @@ def triage(
         actions += [_a("doctor_48h", lang), _a("kader_visit", lang)]  # Table 4.9: referral and a Kader home visit
     elif urgency == "kader_7d":
         actions.append(_a("kader_visit", lang))
+    elif urgency == "routine_followup":
+        actions.append(_a("next_posyandu", lang))
     else:
         actions.append(_a("posyandu_monthly", lang))
     if "diarrhea" in symptoms:

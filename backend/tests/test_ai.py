@@ -161,6 +161,33 @@ def test_eta_text_reads_as_hours():
     assert eta_text(120) == "2 jam"
 
 
+def test_medium_followup_setting():
+    z = {"haz": -1.5, "whz": -0.5}
+    home = triage("medium", [], [], z, {}, 20, medium_followup="home_visit")
+    assert home["urgency"] == "kader_7d" and home["actions"][0]["code"] == "kader_visit"
+    nxt = triage("medium", [], [], z, {}, 20, medium_followup="next_posyandu")
+    assert nxt["urgency"] == "routine_followup" and nxt["escalate"] is True
+    codes = [a["code"] for a in nxt["actions"]]
+    assert codes[0] == "next_posyandu" and "kader_visit" not in codes
+    assert "Posyandu berikutnya" in nxt["actions"][0]["text"]
+    # The default follows the setting, which defaults to the home visit (thesis Table 4.9).
+    assert triage("medium", [], [], z, {}, 20)["urgency"] == "kader_7d"
+    # High, emergency and danger signs are the same under both settings.
+    for mf in ("home_visit", "next_posyandu"):
+        hi = triage("high", [], [], {"haz": -2.5, "whz": 0}, {}, 20, medium_followup=mf)
+        assert hi["urgency"] == "doctor_48h" and [a["code"] for a in hi["actions"]][:3] == ["doctor_48h", "pickup_supplies", "kader_visit"]
+        assert triage("medium", ["convulsions"], ["convulsions"], z, {}, 20, medium_followup=mf)["urgency"] == "emergency"
+        assert triage("low", [], [], {"haz": 0, "whz": 0}, {}, 20, medium_followup=mf)["urgency"] == "routine"
+
+
+def test_medium_followup_from_environment(monkeypatch):
+    from app.config import Settings
+    monkeypatch.setenv("MEDIUM_FOLLOWUP", "next_posyandu")
+    assert Settings().medium_followup == "next_posyandu"
+    monkeypatch.delenv("MEDIUM_FOLLOWUP")
+    assert Settings().medium_followup == "home_visit"
+
+
 def test_triage_uses_child_muac():
     t = triage("high", [], [], {"muac_cm": 11.0}, {}, 18)
     assert any(s["item_key"] == "rutf" for s in t["supplies"])

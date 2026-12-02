@@ -114,7 +114,7 @@ export interface Assessment {
   explanation: { feature: string; value: number; contribution: number }[];
   reasons: Reason[];
   triage: {
-    urgency: 'emergency' | 'doctor_48h' | 'kader_7d' | 'routine';
+    urgency: 'emergency' | 'doctor_48h' | 'kader_7d' | 'routine_followup' | 'routine';
     referral: string;
     escalate: boolean;
     actions: Action[];

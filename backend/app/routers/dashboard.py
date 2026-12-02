@@ -110,7 +110,7 @@ def heatmap(user: User = Depends(require_roles(*STAFF)), db: Session = Depends(g
 @router.get("/priority")
 def priority_list(limit: int = Query(50, ge=1, le=500), user: User = Depends(require_roles(*STAFF)), db: Session = Depends(get_db)):
     """Children ordered by urgency for Kader visits and officer follow-up."""
-    order = {"emergency": 0, "doctor_48h": 1, "kader_7d": 2, "routine": 3}
+    order = {"emergency": 0, "doctor_48h": 1, "kader_7d": 2, "routine_followup": 3, "routine": 4}
     latest = _latest_assessments(db)
     rows = []
     for c in _visible_children(db, user):
@@ -193,7 +193,7 @@ def evaluation_metrics(_: User = Depends(require_roles("officer", "doctor", "adm
 
 GROUP_OF = {"high": "followup", "medium": "attention", "low": "monitored"}
 _GROUP_ORDER = {"followup": 0, "attention": 1, "monitored": 2, "unassessed": 3}
-_URGENCY_ORDER = {"emergency": 0, "doctor_48h": 1, "kader_7d": 2, "routine": 3}
+_URGENCY_ORDER = {"emergency": 0, "doctor_48h": 1, "kader_7d": 2, "routine_followup": 3, "routine": 4}
 
 
 @router.get("/children")

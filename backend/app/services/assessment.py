@@ -367,7 +367,7 @@ def reasons(ctx: dict, lang: str, pred: risk_model.Prediction | None = None) -> 
     return out or [_reason("none", lang)]
 
 
-PRIORITY = {"emergency": "emergency", "doctor_48h": "high", "kader_7d": "medium", "routine": "low"}
+PRIORITY = {"emergency": "emergency", "doctor_48h": "high", "kader_7d": "medium", "routine_followup": "medium", "routine": "low"}
 
 
 def run_assessment(db: Session, child: Child, actor: User, lang: str = "id", measurement_id: int | None = None,
@@ -429,6 +429,8 @@ def run_assessment(db: Session, child: Child, actor: User, lang: str = "id", mea
         db.flush()
         title = {"emergency": ("DARURAT", "EMERGENCY"), "high": ("Risiko tinggi", "High risk"), "medium": ("Perlu kunjungan", "Visit needed"),
                  "low": ("Perlu tinjauan", "Review needed")}[case.priority]
+        if case.priority == "medium" and tri["urgency"] == "routine_followup":
+            title = ("Cek di Posyandu berikutnya", "Check at the next Posyandu")
         notify_roles(db, ["kader", "officer", "doctor"] if case.priority in ("high", "emergency") else ["kader", "officer"],
                      child.region_id, "case_escalated", {"id": f"{title[0]}: {child.name}", "en": f"{title[1]}: {child.name}"},
                      {code: "; ".join(r["text"] for r in reasons(ctx, code, pred)[:3]) for code in ("id", "en")}, case_id=case.id, child_id=child.id, priority=case.priority)
