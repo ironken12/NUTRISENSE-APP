@@ -46,6 +46,9 @@ P_NO_GAIN = 0.15                       # a weighed child gains no weight (T)
 MODEL_AUC = 0.70                       # stand-in for ifls5-lr-2 (Section 4.7.7)
 TRAIN_PREVALENCE = 0.35                # stunting in the IFLS5 training children
 TOP_HIGH, TOP_MEDIUM = 0.30, 0.60      # app levels: top 30% / top 60% of training children
+MEDIUM_HOME_VISIT = True              # current rules: every medium child gets a Kader home visit within 7 days.
+                                       # False: medium children are seen at the next posyandu session instead
+                                       # (the alternative raised for the expert review, Section 4.9.5); see sensitivity.py
 PREG = {"anaemia": 3, "anc_ok": 6}  # of 11 (Table 4.3); KEK count comes from CFG
 SEED = 42
 
@@ -125,7 +128,7 @@ def run_once(rng, n_stunted, rules, scenario):
             medium = ~high & (rule_medium | model_medium)
             model_only = (medium & ~rule_medium) | (high & ~rule_high)  # level set by the model alone
             growth_problem = t_now                  # 1T; stunting, wasting and 2T are already high
-            visits = high.sum() + medium.sum() + preg_high.sum()
+            visits = high.sum() + (medium.sum() if MEDIUM_HOME_VISIT else 0) + preg_high.sum()
             packages = (2 * high.sum() + (medium & growth_problem).sum()
                         + kek.sum() + anaemia.sum())  # PMT ibu hamil for KEK, iron tablets for anaemia
         rows.append({"high": int(high.sum()), "medium": int(medium.sum()), "low": int((~high & ~medium).sum()),

@@ -1,0 +1,29 @@
+key,app_name,tkpi_code,tkpi_name,note,app_energy_kcal,tkpi_energy_kcal,app_protein_g,tkpi_protein_g,app_iron_mg,tkpi_iron_mg,app_zinc_mg,tkpi_zinc_mg,app_vitamin_a_mcg,tkpi_vitamin_a_mcg,app_calcium_mg,tkpi_calcium_mg,differs
+nasi,Nasi putih,AP001,Nasi,cooked,130,180,2.7,3.0,0.2,0.4,0.5,0.6,0,0,10,25,Energy
+jagung,Jagung rebus / jagung bose,AP010,"Jagung muda, rebus",boiled,96,142,3.4,5.0,0.5,0.8,0.6,0.9,9,12.1,3,5,"Energy, Protein, Zinc"
+singkong,Singkong rebus,BP008,Ketela pohon/singkong kukus,steamed,160,153,1.4,1.2,0.3,0.4,0.3,0.1,1,0,16,56,Calcium
+roti,Roti,AP024,Roti putih,,265,248,8.0,8.0,2.5,1.5,0.8,0.9,0,0,150,10,"Iron, Calcium"
+mie,Mi instan (matang),AP021,Mi basah,"wet noodles, not instant",138,88,3.0,0.6,1.1,6.8,0.3,0.4,0,0,10,14,"Energy, Protein, Iron"
+ubi_jalar,Ubi jalar oranye,BR028,"Ubi jalar, kuning, segar","raw, yellow variety",86,119,1.6,0.5,0.6,0.4,0.3,0.2,709,66.2,30,30,"Energy, Protein, Vit A"
+telur,Telur ayam rebus,HR002,"Telur ayam ras, segar",raw,155,154,12.6,12.4,1.2,3.0,1.1,1.0,149,62.8,50,86,"Iron, Vit A, Calcium"
+ikan,Ikan (tongkol/kembung),GR070,"Ikan tongkol, segar",raw,150,100,22.0,13.7,1.0,1.7,0.7,1.6,30,181,30,92,"Energy, Protein, Iron, Zinc, Vit A, Calcium"
+ikan_teri,Ikan teri,GP042,"Ikan teri, kering, mentah",dried; zinc not given,330,170,33.0,33.4,3.9,3.6,3.0,,47,64,1200,1200,Energy
+ayam,Daging ayam,FR005,"Ayam, daging, segar",raw,239,298,27.0,18.2,1.3,1.5,1.9,0.6,13,245,15,14,"Protein, Zinc, Vit A"
+hati_ayam,Hati ayam,FR007,"Ayam, hati, segar",raw; zinc shown as 0.0,167,261,24.0,27.4,11.6,15.8,4.0,,3980,4971.1,11,118,"Energy, Iron, Calcium"
+daging_sapi,Daging sapi,FR025,"Sapi, daging, kurus, segar","raw, lean",250,174,26.0,19.6,2.6,2.9,6.3,4.9,0,21.1,18,11,"Energy, Protein, Zinc, Vit A"
+daging_babi,Daging babi,FR009,"Babi, daging, kurus, segar",raw,242,371,27.0,14.1,0.9,2.1,2.4,0.4,2,0,19,8,"Energy, Protein, Iron, Zinc"
+tempe,Tempe,CP077,"Tempe kedelai murni, mentah",raw,193,201,19.0,20.8,2.7,4.0,1.1,1.7,0,0,111,155,"Iron, Zinc, Calcium"
+tahu,Tahu,CP061,"Tahu, mentah",,80,80,8.0,10.9,1.6,3.4,0.8,0.8,0,9.8,200,223,"Protein, Iron"
+kacang_hijau,Kacang hijau,CP005,"Kacang hijau, rebus",boiled,105,109,7.0,8.7,1.4,1.5,0.8,2.8,1,1.5,27,95,"Zinc, Calcium"
+kacang_tanah,Kacang tanah,CR032,"Kacang tanah, kering",dry,567,525,26.0,27.9,4.6,5.7,3.3,1.9,0,0,92,316,"Zinc, Calcium"
+daun_kelor,Daun kelor,DR038,"Daun kelor, segar",raw,64,92,9.4,5.1,4.0,6.0,0.6,0.6,378,272.2,185,1077,"Energy, Protein, Iron, Vit A, Calcium"
+bayam,Bayam,DR008,"Bayam, segar",raw,23,16,3.0,0.9,2.7,3.5,0.5,0.4,469,224.9,99,166,"Protein, Vit A, Calcium"
+daun_singkong,Daun singkong,DR071,"Daun singkong, segar",raw,73,50,6.2,6.2,2.0,1.3,0.5,2.0,300,267.0,165,166,"Energy, Iron, Zinc"
+wortel,Wortel,DR166,"Wortel, segar",raw,41,36,0.9,1.0,0.3,1.0,0.2,0.3,835,315.3,33,45,"Iron, Vit A"
+labu,Labu kuning,DR122,"Labu kuning, segar",raw,26,51,1.0,1.7,0.8,0.7,0.3,1.5,426,130.8,21,40,"Energy, Zinc, Vit A, Calcium"
+pepaya,Pepaya,ER073,"Pepaya, segar",,43,46,0.5,0.5,0.3,1.7,0.1,0.3,47,86.5,20,23,"Iron, Vit A"
+mangga,Mangga,ER054,"Mangga, segar",,60,52,0.8,0.7,0.2,1.0,0.1,0.0,54,26.3,11,20,"Iron, Vit A"
+pisang,Pisang,ER074,"Pisang ambon, segar",,89,108,1.1,1.0,0.3,0.2,0.2,0.2,3,3.1,5,20,
+jeruk,Jeruk,ER039,"Jeruk manis, segar",zinc and carotene columns uncertain in the PDF,47,45,0.9,0.9,0.1,0.4,0.1,0.2,11,15.8,40,33,
+susu,Susu sapi / UHT,JR006,"Susu sapi, segar",,61,61,3.2,3.2,0.03,1.7,0.4,0.3,46,40.0,113,143,Iron
+asi,ASI (menyusu),JR002,Susu ibu - ASI,vitamin A column unclear,70,62,1.0,1.5,0.03,0.2,0.17,0.4,61,,32,34,

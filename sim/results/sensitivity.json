@@ -1,0 +1,212 @@
+[
+ {
+  "label": "As deployed (top 30/60, AUC 0.70, medium: home visit)",
+  "settings": {
+   "top_high": 0.3,
+   "top_medium": 0.6,
+   "auc": 0.7,
+   "medium_home_visit": true
+  },
+  "A": {
+   "high": 17.083333333333332,
+   "medium": 15.833333333333334,
+   "low": 8.916666666666666,
+   "model_only": 11.833333333333334,
+   "visits": 33.833333333333336,
+   "packages": 42.375,
+   "visits_per_kader": 6.7666666666666675,
+   "visits_p5_p95": [
+    29.666666666666668,
+    37.583333333333336
+   ]
+  },
+  "B": {
+   "high": 25.166666666666668,
+   "medium": 12.583333333333334,
+   "low": 4.083333333333333,
+   "model_only": 7.0,
+   "visits": 38.666666666666664,
+   "packages": 57.916666666666664,
+   "visits_per_kader": 7.7333333333333325,
+   "visits_p5_p95": [
+    35.666666666666664,
+    41.416666666666664
+   ]
+  }
+ },
+ {
+  "label": "Cut-offs top 20/50",
+  "settings": {
+   "top_high": 0.2,
+   "top_medium": 0.5,
+   "auc": 0.7,
+   "medium_home_visit": true
+  },
+  "A": {
+   "high": 14.5,
+   "medium": 16.416666666666668,
+   "low": 10.916666666666666,
+   "model_only": 8.75,
+   "visits": 31.833333333333332,
+   "packages": 37.583333333333336,
+   "visits_per_kader": 6.366666666666666,
+   "visits_p5_p95": [
+    27.5,
+    36.25416666666666
+   ]
+  },
+  "B": {
+   "high": 23.375,
+   "medium": 13.375,
+   "low": 5.166666666666667,
+   "model_only": 5.0,
+   "visits": 37.666666666666664,
+   "packages": 54.5,
+   "visits_per_kader": 7.533333333333333,
+   "visits_p5_p95": [
+    34.333333333333336,
+    40.583333333333336
+   ]
+  }
+ },
+ {
+  "label": "Cut-offs top 40/70",
+  "settings": {
+   "top_high": 0.4,
+   "top_medium": 0.7,
+   "auc": 0.7,
+   "medium_home_visit": true
+  },
+  "A": {
+   "high": 20.0,
+   "medium": 14.916666666666666,
+   "low": 6.916666666666667,
+   "model_only": 15.083333333333334,
+   "visits": 35.833333333333336,
+   "packages": 48.083333333333336,
+   "visits_per_kader": 7.166666666666667,
+   "visits_p5_p95": [
+    31.75,
+    39.25
+   ]
+  },
+  "B": {
+   "high": 27.333333333333332,
+   "medium": 11.5,
+   "low": 3.0833333333333335,
+   "model_only": 9.25,
+   "visits": 39.666666666666664,
+   "packages": 62.0,
+   "visits_per_kader": 7.933333333333333,
+   "visits_p5_p95": [
+    36.75,
+    42.166666666666664
+   ]
+  }
+ },
+ {
+  "label": "Model stand-in AUC 0.65",
+  "settings": {
+   "top_high": 0.3,
+   "top_medium": 0.6,
+   "auc": 0.65,
+   "medium_home_visit": true
+  },
+  "A": {
+   "high": 17.666666666666668,
+   "medium": 15.458333333333332,
+   "low": 8.5,
+   "model_only": 12.5,
+   "visits": 34.25,
+   "packages": 43.666666666666664,
+   "visits_per_kader": 6.85,
+   "visits_p5_p95": [
+    30.245833333333334,
+    38.0
+   ]
+  },
+  "B": {
+   "high": 25.75,
+   "medium": 12.208333333333332,
+   "low": 3.8333333333333335,
+   "model_only": 7.583333333333333,
+   "visits": 38.916666666666664,
+   "packages": 59.0,
+   "visits_per_kader": 7.783333333333333,
+   "visits_p5_p95": [
+    35.833333333333336,
+    41.583333333333336
+   ]
+  }
+ },
+ {
+  "label": "Model stand-in AUC 0.75",
+  "settings": {
+   "top_high": 0.3,
+   "top_medium": 0.6,
+   "auc": 0.75,
+   "medium_home_visit": true
+  },
+  "A": {
+   "high": 16.25,
+   "medium": 16.166666666666668,
+   "low": 9.333333333333334,
+   "model_only": 11.0,
+   "visits": 33.5,
+   "packages": 40.833333333333336,
+   "visits_per_kader": 6.7,
+   "visits_p5_p95": [
+    29.329166666666666,
+    37.3375
+   ]
+  },
+  "B": {
+   "high": 24.666666666666668,
+   "medium": 12.833333333333334,
+   "low": 4.333333333333333,
+   "model_only": 6.416666666666667,
+   "visits": 38.416666666666664,
+   "packages": 56.833333333333336,
+   "visits_per_kader": 7.683333333333333,
+   "visits_p5_p95": [
+    35.333333333333336,
+    41.25416666666666
+   ]
+  }
+ },
+ {
+  "label": "Medium children seen at the next posyandu session",
+  "settings": {
+   "top_high": 0.3,
+   "top_medium": 0.6,
+   "auc": 0.7,
+   "medium_home_visit": false
+  },
+  "A": {
+   "high": 17.083333333333332,
+   "medium": 15.833333333333334,
+   "low": 8.916666666666666,
+   "model_only": 11.833333333333334,
+   "visits": 17.833333333333332,
+   "packages": 42.375,
+   "visits_per_kader": 3.5666666666666664,
+   "visits_p5_p95": [
+    13.4125,
+    22.666666666666668
+   ]
+  },
+  "B": {
+   "high": 25.166666666666668,
+   "medium": 12.583333333333334,
+   "low": 4.083333333333333,
+   "model_only": 7.0,
+   "visits": 26.0,
+   "packages": 57.916666666666664,
+   "visits_per_kader": 5.2,
+   "visits_p5_p95": [
+    22.083333333333332,
+    30.254166666666663
+   ]
+  }
+ }
+]
