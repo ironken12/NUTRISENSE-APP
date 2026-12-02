@@ -31,6 +31,8 @@ FOOD_GROUPS = {
 NUTRIENTS = ["energy_kcal", "protein_g", "iron_mg", "zinc_mg", "vitamin_a_mcg", "calcium_mg"]
 
 # key: (name_id, name_en, group, kcal, protein, iron, zinc, vitA RAE, calcium, typical toddler portion g)
+# Tempe, tahu, daun kelor, bayam, wortel and labu use Tabel Komposisi Pangan Indonesia 2017 (TKPI); vitamin A as RAE
+# (retinol + beta-carotene / 12). Other foods are unchanged: see ml/results/app_vs_tkpi.csv for why.
 _FOODS = [
     ("nasi", "Nasi putih", "Cooked white rice", "grains_roots", 130, 2.7, 0.2, 0.5, 0, 10, 100),
     ("bubur_beras", "Bubur nasi", "Rice porridge", "grains_roots", 50, 1.0, 0.1, 0.2, 0, 3, 150),
@@ -47,15 +49,15 @@ _FOODS = [
     ("hati_ayam", "Hati ayam", "Chicken liver", "flesh", 167, 24.0, 11.6, 4.0, 3980, 11, 25),
     ("daging_sapi", "Daging sapi", "Beef", "flesh", 250, 26.0, 2.6, 6.3, 0, 18, 40),
     ("daging_babi", "Daging babi", "Pork", "flesh", 242, 27.0, 0.9, 2.4, 2, 19, 40),
-    ("tempe", "Tempe", "Tempeh", "pulses_nuts", 193, 19.0, 2.7, 1.1, 0, 111, 40),
-    ("tahu", "Tahu", "Tofu", "pulses_nuts", 80, 8.0, 1.6, 0.8, 0, 200, 50),
+    ("tempe", "Tempe", "Tempeh", "pulses_nuts", 201, 20.8, 4.0, 1.7, 0, 155, 40),  # TKPI 2017 CP077
+    ("tahu", "Tahu", "Tofu", "pulses_nuts", 80, 10.9, 3.4, 0.8, 10, 223, 50),  # TKPI 2017 CP061
     ("kacang_hijau", "Kacang hijau", "Mung beans", "pulses_nuts", 105, 7.0, 1.4, 0.8, 1, 27, 50),
     ("kacang_tanah", "Kacang tanah", "Peanuts", "pulses_nuts", 567, 26.0, 4.6, 3.3, 0, 92, 15),
-    ("daun_kelor", "Daun kelor", "Moringa leaves", "vita_fruit_veg", 64, 9.4, 4.0, 0.6, 378, 185, 30),
-    ("bayam", "Bayam", "Spinach", "vita_fruit_veg", 23, 3.0, 2.7, 0.5, 469, 99, 40),
+    ("daun_kelor", "Daun kelor", "Moringa leaves", "vita_fruit_veg", 92, 5.1, 6.0, 0.6, 272, 1077, 30),  # TKPI 2017 DR038
+    ("bayam", "Bayam", "Spinach", "vita_fruit_veg", 16, 0.9, 3.5, 0.4, 225, 166, 40),  # TKPI 2017 DR008
     ("daun_singkong", "Daun singkong", "Cassava leaves", "vita_fruit_veg", 73, 6.2, 2.0, 0.5, 300, 165, 40),
-    ("wortel", "Wortel", "Carrot", "vita_fruit_veg", 41, 0.9, 0.3, 0.2, 835, 33, 30),
-    ("labu", "Labu kuning", "Pumpkin", "vita_fruit_veg", 26, 1.0, 0.8, 0.3, 426, 21, 50),
+    ("wortel", "Wortel", "Carrot", "vita_fruit_veg", 36, 1.0, 1.0, 0.3, 315, 45, 30),  # TKPI 2017 DR166
+    ("labu", "Labu kuning", "Pumpkin", "vita_fruit_veg", 51, 1.7, 0.7, 1.5, 131, 40, 50),  # TKPI 2017 DR122
     ("pepaya", "Pepaya", "Papaya", "vita_fruit_veg", 43, 0.5, 0.3, 0.1, 47, 20, 80),
     ("mangga", "Mangga", "Mango", "vita_fruit_veg", 60, 0.8, 0.2, 0.1, 54, 11, 80),
     ("pisang", "Pisang", "Banana", "other_fruit_veg", 89, 1.1, 0.3, 0.2, 3, 5, 80),
