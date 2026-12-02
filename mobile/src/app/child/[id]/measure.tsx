@@ -11,6 +11,7 @@ import { AudioButton } from '../../../components/AudioButton';
 import { Bubble, Button, Card, Chip, ErrorBox, Field, IconChip, PressScale, Row, Screen, Segmented, StatusPill, StepDots } from '../../../components/ui';
 import { api, errorText, NetworkError } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
+import { useStudyTask } from '../../../lib/study';
 import { localDate } from '../../../lib/dates';
 import { fmtNum, formatAge, formatDate } from '../../../lib/fun';
 import { enqueue, uuid } from '../../../lib/offline';
@@ -82,6 +83,7 @@ function ReviewRow({ icon, tone, value, label }: { icon: 'resize' | 'scale' | 'c
 export default function Measure() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, lang, user } = useAuth();
+  const studyDone = useStudyTask('record_measurement');
   const sync = useSync();
   const child = useApi<Child>(`/api/children/${id}`);
   const [by, setBy] = useState<'mother' | 'kader'>(user?.role === 'kader' ? 'kader' : 'mother');
@@ -131,11 +133,13 @@ export default function Measure() {
     setError(null);
     try {
       setResult(await api(`/api/children/${id}/measurements`, { body }));
+      studyDone();
     } catch (e) {
       if (e instanceof NetworkError) {
         await enqueue('measurement', Number(id), c?.name ?? '', body);
         await sync.refresh();
         setQueuedInfo(true);
+        studyDone();
       } else setError(errorText(e));
     } finally {
       setBusy(false);

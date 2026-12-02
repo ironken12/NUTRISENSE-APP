@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api, errorText } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { useStudyTask } from '../lib/study';
 import { childEmoji, greeting } from '../lib/fun';
 import { KADER_GROUPS, txt } from '../lib/status';
 import type { AreaChildRow, AreaChildren, AreaGroup, OpenDangerRow, Pregnancy, RiskLevel } from '../lib/types';
@@ -22,12 +23,12 @@ type Filter = 'all' | 'priority' | 'new' | 'followup';
 const PAGE = 30;
 
 /** One child in the Kader's list: name, place, status and one action. Reasons live on the child's page. */
-function ChildRow({ r, n }: { r: AreaChildRow; n: number }) {
+function ChildRow({ r, n, onOpen }: { r: AreaChildRow; n: number; onOpen?: () => void }) {
   const { t, lang } = useAuth();
   const g = KADER_GROUPS[r.group];
   const urgent = r.urgency === 'emergency';
   return (
-    <Card onPress={() => router.push(`/child/${r.child_id}`)} style={{ paddingVertical: 14, marginBottom: 10, ...(urgent ? { borderColor: colors.danger, borderWidth: 2 } : {}) }}>
+    <Card onPress={() => { onOpen?.(); router.push(`/child/${r.child_id}`); }} style={{ paddingVertical: 14, marginBottom: 10, ...(urgent ? { borderColor: colors.danger, borderWidth: 2 } : {}) }}>
       <Row style={{ gap: 12 }}>
         <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: tones.orange.bg, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontSize: 13, fontWeight: '800', color: tones.orange.fg }}>{n}</Text>
@@ -47,6 +48,7 @@ function ChildRow({ r, n }: { r: AreaChildRow; n: number }) {
 
 export function KaderHome() {
   const { user, t, lang } = useAuth();
+  const studyDone = useStudyTask('find_next_visit'); // ends when she opens a child from the visit list
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<Filter>('priority');
   const [regionId, setRegionId] = useState<number | null>(null);
@@ -265,7 +267,7 @@ export function KaderHome() {
           </Card>
         )}
         {(allRows ? rows : rows.slice(0, 5)).map((r, i) => (
-          <ChildRow key={r.child_id} r={r} n={i + 1} />
+          <ChildRow key={r.child_id} r={r} n={i + 1} onOpen={studyDone} />
         ))}
         {!allRows && d && d.matched > 5 && <MoreLink label={`${t('seeAll')} (${d.matched})`} onPress={() => setAllRows(true)} />}
         {moreError && <ErrorBox message={moreError} />}

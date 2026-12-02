@@ -5,10 +5,11 @@ import { View } from 'react-native';
 
 import { LogoutButton } from '../components/LogoutButton';
 import { Text } from '../components/Text';
-import { Button, Card, Chip, Field, H2, ListRow, PasswordField, Row, Screen, Segmented } from '../components/ui';
+import { Button, Card, Chip, Field, H2, ListRow, PasswordField, Row, Screen, Segmented, Toggle } from '../components/ui';
 import { api, ApiError, errorText, getBaseUrl, setBaseUrl } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { TEXT_SCALE, type TextSize, usePrefs } from '../lib/prefs';
+import { clearRecords, exportCsv, getRecords, loadStudy, setStudy } from '../lib/study';
 import { useSync } from '../lib/sync';
 import type { Lang, Region, User } from '../lib/types';
 import { clearApiCache, useApi } from '../lib/useApi';
@@ -162,6 +163,59 @@ function PasswordCard() {
   );
 }
 
+/** Study mode for the usability sessions: Kader and officers only, off by default, records stay on this phone. */
+function StudyCard() {
+  const { t } = useAuth();
+  const [on, setOn] = useState(false);
+  const [code, setCode] = useState('');
+  const [count, setCount] = useState(0);
+  const [note, setNote] = useState<string | null>(null);
+  const refresh = async () => setCount((await getRecords()).length);
+  useEffect(() => {
+    void Promise.all([loadStudy(), getRecords()]).then(([s, rows]) => {
+      setOn(s.enabled);
+      setCode(s.participant);
+      setCount(rows.length);
+    });
+  }, []);
+  return (
+    <Card>
+      <H2 emoji="⏱️">{t('studyMode')}</H2>
+      <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 19, marginBottom: 8 }}>{t('studyExplain')}</Text>
+      <Field label={t('studyCode')} value={code} onChangeText={setCode} autoCapitalize="characters" placeholder="K01" hint={t('studyCodeHint')} editable={!on} />
+      <Toggle
+        label={t('studyMode')}
+        value={on}
+        disabled={!code.trim()}
+        onChange={async (v) => {
+          await setStudy(v, code);
+          setOn(v && !!code.trim());
+          setCode(code.trim().toUpperCase());
+        }}
+      />
+      <Text style={{ color: colors.muted, fontSize: 13, marginVertical: 6 }}>
+        {count} {t('studyRecords')}
+      </Text>
+      {note && <Notice ok text={note} />}
+      <Row style={{ gap: 8, flexWrap: 'wrap' }}>
+        <Button small variant="secondary" icon="share-outline" title={t('studyExport')} disabled={count === 0} onPress={async () => setNote(`${await exportCsv()} ${t('studyRecords')}`)} />
+        <Button
+          small
+          variant="ghost"
+          icon="trash-outline"
+          title={t('studyClear')}
+          disabled={count === 0}
+          onPress={async () => {
+            await clearRecords();
+            await refresh();
+            setNote(t('studyCleared'));
+          }}
+        />
+      </Row>
+    </Card>
+  );
+}
+
 export default function Settings() {
   const { user, t, lang, setLang } = useAuth();
   const { textSize, setTextSize } = usePrefs();
@@ -175,6 +229,7 @@ export default function Settings() {
     <Screen>
       <AccountCard />
       <PasswordCard />
+      {(user?.role === 'kader' || user?.role === 'officer') && <StudyCard />}
 
       <Card>
         <H2 emoji="🌏">{t('languageDisplay')}</H2>

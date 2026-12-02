@@ -7,6 +7,7 @@ import { Text } from '../components/Text';
 import { Button, Card, Chip, ErrorBox, Field, H2, MoreLink, Screen } from '../components/ui';
 import { api, errorText } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { useStudyTask } from '../lib/study';
 import { ensureCamera, PermissionState } from '../lib/camera';
 import type { Locker } from '../lib/types';
 import { colors, statusColor } from '../theme';
@@ -14,6 +15,7 @@ import { colors, statusColor } from '../theme';
 /** Kader-side locker pickup: scan the caregiver's QR (or type the 6-digit code) to release the package. */
 export default function Scan() {
   const { t, user } = useAuth();
+  const studyDone = useStudyTask('locker_pickup');
   const [lockers, setLockers] = useState<Locker[]>([]);
   const [lockerCode, setLockerCode] = useState<string | null>(null);
   const [code, setCode] = useState('');
@@ -45,6 +47,7 @@ export default function Scan() {
       );
       setResult(`${r.supply_request.child_name} – ${r.supply_request.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}`);
       setCode('');
+      studyDone();
     } catch (e) {
       setError(errorText(e));
     }

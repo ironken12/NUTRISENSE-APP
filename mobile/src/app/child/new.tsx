@@ -5,10 +5,12 @@ import { emptyFamily, familyBody, FamilyQuestions } from '../../components/Famil
 import { Bubble, Button, Card, Chip, ErrorBox, Field, P, Screen, Segmented, Toggle } from '../../components/ui';
 import { api, ApiError, errorText } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
+import { useStudyTask } from '../../lib/study';
 import type { Child, Region } from '../../lib/types';
 
 export default function NewChild() {
   const { user, t } = useAuth();
+  const studyDone = useStudyTask('register_child');
   const [name, setName] = useState('');
   const [sex, setSex] = useState<'male' | 'female'>('female');
   const [birthDate, setBirthDate] = useState('');
@@ -71,6 +73,7 @@ export default function NewChild() {
           caregiver_phone: staff && via === 'phone' ? contact : null,
         },
       });
+      studyDone();
       router.replace(`/child/${child.id}/measure`);
     } catch (e) {
       setError(explain(e));

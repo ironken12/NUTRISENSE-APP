@@ -14,6 +14,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Mascot } from "../components/Mascot";
 import { AuthProvider, useAuth } from "../lib/auth";
 import { PrefsProvider } from "../lib/prefs";
+import { loadStudy, studyTap } from "../lib/study";
 import { SyncProvider } from "../lib/sync";
 import { colors, fonts } from "../theme";
 
@@ -142,6 +143,9 @@ export default function RootLayout() {
     PlusJakartaSans_700Bold,
     PlusJakartaSans_800ExtraBold,
   });
+  useEffect(() => {
+    void loadStudy();
+  }, []);
   // If a font fails to load (blocked CDN, broken asset), carry on with the system font rather than
   // leaving the mother on the splash forever.
   if (!loaded && !fontError) {
@@ -164,7 +168,10 @@ export default function RootLayout() {
         <AuthProvider>
           <SyncProvider>
             <StatusBar style="dark" />
-            <RootStack />
+            {/* Study mode counts every touch as a tap for the task being timed; it never takes the touch. */}
+            <View style={{ flex: 1 }} onStartShouldSetResponderCapture={() => { studyTap(); return false; }}>
+              <RootStack />
+            </View>
           </SyncProvider>
         </AuthProvider>
       </PrefsProvider>

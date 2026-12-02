@@ -8,6 +8,7 @@ import { Text } from '../../../components/Text';
 import { Bubble, Button, Card, Chip, ErrorBox, Field, H2, Screen, SourceTag } from '../../../components/ui';
 import { api, errorText, NetworkError } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
+import { useStudyTask } from '../../../lib/study';
 import { SYMPTOM_EMOJI } from '../../../lib/fun';
 import { localDate } from '../../../lib/dates';
 import { label, SYMPTOM_LABELS, YOUNG_INFANT_SYMPTOM_LABELS } from '../../../lib/i18n';
@@ -48,6 +49,7 @@ function Tile({ k, on, danger, young, onPress }: { k: string; on: boolean; dange
 export default function Symptoms() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, lang } = useAuth();
+  const studyDone = useStudyTask('report_symptoms');
   const sync = useSync();
   const child = useApi<Child>(`/api/children/${id}`);
   const [text, setText] = useState('');
@@ -73,11 +75,13 @@ export default function Symptoms() {
     setError(null);
     try {
       setResult(await api(`/api/children/${id}/symptoms`, { body, timeoutMs: 120000 }));
+      studyDone();
     } catch (e) {
       if (e instanceof NetworkError) {
         await enqueue('symptom', Number(id), child.data?.name ?? '', body);
         await sync.refresh();
         setOfflineSaved(true);
+        studyDone();
       } else setError(errorText(e));
     } finally {
       setBusy(false);
