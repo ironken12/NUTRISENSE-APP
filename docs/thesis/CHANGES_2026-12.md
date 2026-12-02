@@ -1,0 +1,88 @@
+# App changes, December 2026
+
+Six changes, one commit each, on branch `claude/sharp-bohr-t1b7pz`. The risk model `ifls5-lr-2`, its inputs and
+thresholds, and the triage rules of thesis Table 4.9 are unchanged; every new behaviour sits behind a setting whose
+default is the current behaviour. After the last step the backend passes 443 tests (440 before; three were added) and
+the three browser suites pass on a fresh demo database (48 of 48 end-to-end steps, 83 of 83 features, 37 of 37
+quality checks).
+
+## Step 1. Thesis scripts (`73823cf`)
+
+Added `ml/thesis_extras.py`, `ml/anthro_grid.py`, `ml/anthro_check.R`, `ml/anthro_compare.py`, `ml/price_check.py`,
+`ml/tkpi_compare.py`, `ml/results/app_vs_tkpi.csv`, `sim/sensitivity.py`, `sim/results/sensitivity.json`,
+`sim/results/sensitivity.md`, `sim/results/figure_sensitivity.png` and `THESIS_RUN_ME.md`, and the
+`MEDIUM_HOME_VISIT` switch in `sim/posyandu_sim.py` (default `True`). Rerunning `python sim/posyandu_sim.py` gives the
+Table 4.16 medians unchanged: Scenario A 17.1 high, 15.8 medium and 8.9 low children a month (Scenario B 25.2, 12.6
+and 4.1). Backend: 440 passed.
+
+## Step 2. Six foods use TKPI 2017 values (`59a11ad`)
+
+In `backend/app/ai/nutrition.py`, tempe (CP077), tahu (CP061), daun kelor (DR038), bayam (DR008), wortel (DR166) and
+labu kuning (DR122) now use the nutrient values of Tabel Komposisi Pangan Indonesia 2017, with vitamin A as retinol
+activity equivalents; keys, names, groups and portions are unchanged and each row carries its TKPI code.
+`ml/results/app_vs_tkpi_after.csv` is the comparison after the change. No test hard-coded these values; backend: 440
+passed. The recipe ranking and the daily-need bars still work (their tests pass).
+
+Top foods returned by `_foods_for()` (the ranking does not depend on age, so the lists for a child of 9 months and one
+of 18 months are the same; age changes only the daily need):
+
+| Nutrient | Before | After |
+|---|---|---|
+| Iron | Hati ayam, Daun kelor, Tempe, Bayam | Hati ayam, Daun kelor, Tahu, Tempe |
+| Calcium | Susu sapi / UHT, Tahu, Ikan teri, Daun singkong | Daun kelor, Susu sapi / UHT, Tahu, Ikan teri |
+| Vitamin A | Hati ayam, Ubi jalar oranye, Wortel, Labu kuning | Hati ayam, Ubi jalar oranye, Daun singkong, Wortel |
+| Protein | Tempe, Daging ayam, Ikan (tongkol/kembung), Tahu | Tempe, Tahu, Daging ayam, Ikan (tongkol/kembung) |
+
+Share of the daily need (AKG 2019) from one ordinary 30 g portion of moringa, after the change:
+
+| Age | Energy | Protein | Iron | Zinc | Vitamin A | Calcium |
+|---|---|---|---|---|---|---|
+| 9 months | 3% | 10% | 16% | 6% | 20% | **120%** |
+| 18 months | 2% | 8% | 26% | 6% | 20% | 50% |
+
+The check that no bar exceeds 100 percent for one portion of moringa **fails for calcium at 6 to 11 months**: TKPI gives
+1,077 mg per 100 g, so 30 g gives 323 mg against an AKG need of 270 mg. Before the change the figure was 21 percent.
+The portion was left unchanged, as instructed. Options: a smaller moringa portion for infants (for example 10 g), or a
+note that calcium from leaves is poorly absorbed.
+
+## Step 3. District benchmarks from SSGI 2024 (`e43327f`)
+
+`backend/app/seed.py` gains `DISTRICT_SSGI_2024` (Kota Kupang 26.9, Kabupaten Kupang 39.5, Timor Tengah Selatan 56.8,
+Rote Ndao 32.4 percent, from `data/ntt_districts_ssgi2024.csv`, now in the repository) and gives each region its
+district's figure, falling back to the province figure of 37.0, which stays the dashboard reference. The heat map
+source in `backend/app/routers/dashboard.py` reads "SSGI 2024, kabupaten/kota (Kemenkes RI)". `test_api.py` checks
+the district values. Seeding runs only on an empty database, so the demo database must be reset to show the new
+values. Backend: 440 passed.
+
+## Step 4. Setting for how medium children are followed up (`77d3120`)
+
+`MEDIUM_FOLLOWUP` in `backend/app/config.py` (environment variable `MEDIUM_FOLLOWUP`, or `NUTRISENSE_MEDIUM_FOLLOWUP`):
+`home_visit` (default, Table 4.9: Kader home visit within 7 days) or `next_posyandu`. With `next_posyandu` a medium
+child gets the action "Bawa anak ke Posyandu berikutnya untuk diukur ulang dan konseling gizi." and urgency
+`routine_followup`, ordered after `kader_7d` in the dashboard and visit lists; the case stays at medium priority and
+the Kader alert reads "Cek di Posyandu berikutnya". High, emergency and danger-sign behaviour is the same under both
+settings. Files: `config.py`, `ai/triage.py`, `services/assessment.py`, `routers/dashboard.py`, `schemas.py`, and the
+urgency label and order in the app (`i18n.ts`, `types.ts`, `home.tsx`). Two new tests; backend: 442 passed.
+
+## Step 5. Clearer labelling of the AI symptom check (`6863d64`)
+
+The app already labelled the result "Nuri — panduan AI" and "Hasil ini bukan diagnosis medis". Added: a
+"Panduan awal" / "Preliminary guidance" label at the top of the result with "Berdasarkan tanda yang Bunda laporkan.
+Ini bukan diagnosis."; one plain sentence of reason under each suggested action (a new `why` field in the triage
+output, `backend/app/ai/triage.py`); a "Kapan ke petugas kesehatan" line (at once for danger signs, otherwise as the
+action says: within 48 hours, within 7 days, at the next or the monthly Posyandu); and "Sumber: Buku KIA dan MTBS
+(Kemenkes RI)". Which symptoms count as danger signs is unchanged. Files: `triage.py`, `symptoms.tsx`,
+`AssessmentView.tsx`, `i18n.ts`, `types.ts`. One new test; backend: 443 passed.
+
+## Step 6. Task timing for usability sessions (`c60982d`)
+
+A "Mode studi (catat waktu tugas)" switch in Settings, shown only to Kader and officers and off by default, with a
+participant code (for example K01). When on, the app records start, end, seconds, taps and whether the task was
+completed for five tasks: register a child, record a measurement, report symptoms, open a locker pickup and find the
+next child to visit. A task starts when its screen opens and ends when its save or confirm succeeds; leaving first
+records it as not completed. Records stay on the device, with no child names or IDs, and can be exported as CSV
+through the share sheet (a file download on the web) or cleared. Checked in the browser: opening a child from the
+visit list was recorded as completed, and leaving "Tambah anak" without saving as not completed. Files:
+`mobile/src/lib/study.ts` (new), `settings.tsx`, `_layout.tsx` (tap counter), `child/new.tsx`,
+`child/[id]/measure.tsx`, `child/[id]/symptoms.tsx`, `scan.tsx`, `KaderHome.tsx`, `i18n.ts`. Backend: 443 passed;
+browser suites 48/48, 83/83, 37/37.
