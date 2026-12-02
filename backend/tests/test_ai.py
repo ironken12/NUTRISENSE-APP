@@ -188,6 +188,18 @@ def test_medium_followup_from_environment(monkeypatch):
     assert Settings().medium_followup == "home_visit"
 
 
+def test_every_triage_action_has_a_reason():
+    for args in (("high", ["convulsions"], ["convulsions"], {"haz": -1, "whz": 0}, {}, 20),
+                 ("high", [], ["diarrhea"], {"haz": -2.5, "whz": -1}, {"status": "declining"}, 20),
+                 ("medium", [], ["diarrhea"], {"haz": -1.5, "whz": 0}, {}, 20),
+                 ("low", [], [], {"haz": 0, "whz": 0}, {}, 20)):
+        for lang in ("id", "en"):
+            for act in triage(*args, lang=lang)["actions"]:
+                assert act["why"] and act["why"].endswith("."), act
+    only_ors = triage("low", [], ["diarrhea"], {"haz": 0, "whz": 0}, {}, 20)
+    assert next(a for a in only_ors["actions"] if a["code"] == "pickup_supplies")["why"].startswith("Oralit")
+
+
 def test_triage_uses_child_muac():
     t = triage("high", [], [], {"muac_cm": 11.0}, {}, 18)
     assert any(s["item_key"] == "rutf" for s in t["supplies"])

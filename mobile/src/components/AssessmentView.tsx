@@ -52,9 +52,9 @@ function FactorRow({ name, value, status }: { name: string; value: string; statu
   );
 }
 
-type Props = { a: Assessment; compact?: boolean; hideEmergency?: boolean; facility?: Facility | null; kaderPhone?: string | null };
+type Props = { a: Assessment; compact?: boolean; hideEmergency?: boolean; facility?: Facility | null; kaderPhone?: string | null; explain?: boolean };
 
-function MotherResult({ a, compact, hideEmergency, facility, kaderPhone }: Props) {
+function MotherResult({ a, compact, hideEmergency, facility, kaderPhone, explain }: Props) {
   const { t, lang } = useAuth();
   const [why, setWhy] = useState(false);
   const st = motherStatus(a);
@@ -66,20 +66,23 @@ function MotherResult({ a, compact, hideEmergency, facility, kaderPhone }: Props
   const doctorSoon = !emergency && (a.triage.urgency === 'doctor_48h' || codes.has('doctor_48h'));
   const id = a.child_id;
 
-  // One line each: an icon and a few words. The long triage text stays in "Kenapa?".
-  const actions: { emoji: string; title: string; go?: () => void }[] = [];
+  // One line each: an icon and a few words. The long triage text stays in "Kenapa?". With `explain` (the symptom
+  // check), each line also shows the one-sentence reason from the triage output.
+  const whyOf = (code: string) => (explain ? a.triage.actions.find((x) => x.code === code)?.why : undefined);
+  const measureCode = codes.has('remeasure_2w') ? 'remeasure_2w' : ['kader_visit', 'next_posyandu', 'posyandu_monthly'].find((c) => codes.has(c)) ?? '';
+  const actions: { emoji: string; title: string; why?: string; go?: () => void }[] = [];
   if (emergency) {
-    actions.push({ emoji: '🏥', title: t('actGoNow') });
-    if (codes.has('keep_breastfeeding')) actions.push({ emoji: '🤱', title: t('actKeepFeeding') });
+    actions.push({ emoji: '🏥', title: t('actGoNow'), why: whyOf('go_facility_now') });
+    if (codes.has('keep_breastfeeding')) actions.push({ emoji: '🤱', title: t('actKeepFeeding'), why: whyOf('keep_breastfeeding') });
   } else {
     if (doctorSoon)
-      actions.push({ emoji: '🏥', title: t('actSeeDoctor48h') });
-    actions.push({ emoji: '📏', title: codes.has('remeasure_2w') ? `${t('actMeasureNext')} · ${t('in2Weeks')}` : t('actMeasureNext'), go: () => router.push(`/child/${id}/measure`) });
-    if (Number(f.age_months) < 6) actions.push({ emoji: '🤱', title: t('asiOnly'), go: () => router.push(`/child/${id}/asi`) });
-    else actions.push({ emoji: '🍽️', title: t('actWatchMeals'), go: () => router.push(`/child/${id}/meal?action=manual`) });
-    actions.push({ emoji: '📅', title: t('actFollowPlan'), go: () => router.push(`/child/${id}/nutrition`) });
-    if (codes.has('ors_zinc')) actions.push({ emoji: '💊', title: t('actOrs') });
-    actions.push({ emoji: '👩‍⚕️', title: t('actDiscuss') });
+      actions.push({ emoji: '🏥', title: t('actSeeDoctor48h'), why: whyOf('doctor_48h') });
+    actions.push({ emoji: '📏', title: codes.has('remeasure_2w') ? `${t('actMeasureNext')} · ${t('in2Weeks')}` : t('actMeasureNext'), why: whyOf(measureCode), go: () => router.push(`/child/${id}/measure`) });
+    if (Number(f.age_months) < 6) actions.push({ emoji: '🤱', title: t('asiOnly'), why: whyOf('follow_nutrition_plan'), go: () => router.push(`/child/${id}/asi`) });
+    else actions.push({ emoji: '🍽️', title: t('actWatchMeals'), why: whyOf('follow_nutrition_plan'), go: () => router.push(`/child/${id}/meal?action=manual`) });
+    actions.push({ emoji: '📅', title: t('actFollowPlan'), why: whyOf('follow_nutrition_plan'), go: () => router.push(`/child/${id}/nutrition`) });
+    if (codes.has('ors_zinc')) actions.push({ emoji: '💊', title: t('actOrs'), why: whyOf('ors_zinc') });
+    actions.push({ emoji: '👩‍⚕️', title: t('actDiscuss'), why: explain ? t('whyDiscuss') : undefined });
   }
 
   const diarrhea = f.diarrhea ? t('fDiarrhea') : f.fever ? t('fFever') : f.respiratory ? t('fCough') : null;
@@ -137,7 +140,7 @@ function MotherResult({ a, compact, hideEmergency, facility, kaderPhone }: Props
       <Card>
         <H2>{t('whatMomCanDo')}</H2>
         {actions.map((x) => (
-          <ListRow key={x.title} emoji={x.emoji} title={x.title} onPress={x.go} right={x.go ? undefined : <View />} />
+          <ListRow key={x.title} emoji={x.emoji} title={x.title} subtitle={x.why} onPress={x.go} right={x.go ? undefined : <View />} />
         ))}
         {/* The call button sits right under the actions, so "go to the doctor" comes with the number to ring. */}
         {doctorSoon && facility?.phone ? (
@@ -184,7 +187,7 @@ export function TechnicalDetails({ a }: { a: Assessment }) {
 }
 
 /** Staff keep the clinical view (level, urgency, confidence, factors), still labelled as AI output. */
-function StaffResult({ a, compact, hideEmergency }: Props) {
+function StaffResult({ a, compact, hideEmergency, explain }: Props) {
   const { t, lang, user } = useAuth();
   const [tech, setTech] = useState(false);
   const emergency = a.triage.urgency === 'emergency';
@@ -227,9 +230,12 @@ function StaffResult({ a, compact, hideEmergency }: Props) {
       <Card>
         <H2 emoji="🗺️">{t('whatToDo')}</H2>
         {a.triage.actions.map((x, i) => (
-          <P key={x.code}>
-            {i + 1}. {x.text}
-          </P>
+          <View key={x.code}>
+            <P>
+              {i + 1}. {x.text}
+            </P>
+            {explain && x.why ? <Text style={{ color: colors.muted, fontSize: 13, marginLeft: 16, marginBottom: 4 }}>{x.why}</Text> : null}
+          </View>
         ))}
         {a.triage.supplies.length > 0 && (
           <Text style={{ marginTop: 6, fontWeight: '700' }}>🎁 {a.triage.supplies.map((s) => `${s.quantity}× ${s.name}`).join(', ')}</Text>

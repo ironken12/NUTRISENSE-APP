@@ -78,6 +78,7 @@ export interface Reason {
 export interface Action {
   code: string;
   text: string;
+  why?: string;
 }
 
 export interface Supply {

@@ -36,6 +36,22 @@ _ACTIONS = {
 }
 
 
+# One plain sentence of reason for each action, shown under it so a result reads as guidance with its reason.
+_WHY = {
+    "go_facility_now": {"id": "Ada tanda bahaya yang perlu diperiksa petugas kesehatan hari ini.", "en": "A danger sign needs a health worker's check today."},
+    "keep_breastfeeding": {"id": "ASI dan minum menjaga cairan dan tenaga anak saat sakit.", "en": "Breast milk and fluids keep a sick child hydrated and strong."},
+    "doctor_48h": {"id": "Hasil ukur atau penilaian risiko menunjukkan risiko tinggi.", "en": "The measurements or the risk assessment show high risk."},
+    "kader_visit": {"id": "Hasil penilaian menunjukkan anak perlu diukur ulang dan didampingi.", "en": "The assessment shows the child should be measured again and supported."},
+    "next_posyandu": {"id": "Hasil penilaian menunjukkan anak perlu diukur ulang dan didampingi.", "en": "The assessment shows the child should be measured again and supported."},
+    "posyandu_monthly": {"id": "Pertumbuhan dalam batas normal; penimbangan rutin tetap penting.", "en": "Growth is within normal limits; regular weighing still matters."},
+    "follow_nutrition_plan": {"id": "Makanan bergizi setiap hari membantu anak tumbuh.", "en": "Nutritious food every day helps the child grow."},
+    "ors_zinc": {"id": "Anak diare; oralit dan zinc mencegah kekurangan cairan.", "en": "The child has diarrhoea; ORS and zinc prevent dehydration."},
+    "remeasure_2w": {"id": "Garis pertumbuhan anak menurun.", "en": "The child's growth line is falling."},
+    "pickup_supplies": {"id": "Hasil ukur menunjukkan masalah pertumbuhan, jadi anak mendapat makanan tambahan.", "en": "The measurements show a growth problem, so the child gets supplementary food."},
+    "pickup_ors": {"id": "Oralit dan zinc untuk diare anak.", "en": "ORS and zinc for the child's diarrhoea."},
+}
+
+
 def _a(code: str, lang: str) -> dict:
     return {"code": code, "text": _ACTIONS[code]["id" if lang == "id" else "en"]}
 
@@ -112,6 +128,10 @@ def triage(
         supplies.append({"item_key": "kelor_powder", "quantity": 1})
     if supplies and urgency != "emergency":
         actions.insert(1, _a("pickup_supplies", lang))
+    L = "id" if lang == "id" else "en"
+    only_ors = {s["item_key"] for s in supplies} == {"ors_zinc"}
+    for act in actions:
+        act["why"] = _WHY["pickup_ors" if act["code"] == "pickup_supplies" and only_ors else act["code"]][L]
 
     return {
         "urgency": urgency,

@@ -98,8 +98,17 @@ export default function Symptoms() {
 
   if (result) {
     const r = result.report;
+    const danger = r.danger_signs.length > 0 || urgentSelected || result.assessment?.triage.urgency === 'emergency';
+    const urgency = danger ? 'emergency' : result.assessment?.triage.urgency ?? 'routine';
     return (
       <Screen key="result1">
+        {/* Pilot users asked that the result not read as a diagnosis: say plainly that this is preliminary guidance. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
+          <View style={{ backgroundColor: statusColor.info.bg, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+            <Text style={{ color: statusColor.info.fg, fontWeight: '800' }}>🧭 {t('preliminaryGuidance')}</Text>
+          </View>
+          <Text style={{ color: colors.muted, fontSize: 13, flexShrink: 1 }}>{t('preliminaryNote')}</Text>
+        </View>
         {/* The server's answer, or what she ticked: a young-infant sign must bring the call buttons either way. */}
         {(r.danger_signs.length > 0 || urgentSelected) && <Escalation phone={kader?.phone} facility={child.data?.facility} />}
         <Card>
@@ -117,7 +126,12 @@ export default function Symptoms() {
             </Text>
           ))}
         </Card>
-        {result.assessment && <AssessmentView a={result.assessment} compact hideEmergency={r.danger_signs.length > 0 || urgentSelected} />}
+        {result.assessment && <AssessmentView a={result.assessment} compact explain hideEmergency={r.danger_signs.length > 0 || urgentSelected} />}
+        <Card tint={danger ? statusColor.urgent.bg : undefined}>
+          <Text style={{ fontWeight: '800', color: danger ? statusColor.urgent.fg : colors.text }}>🩺 {t('whenToSee')}</Text>
+          <Text style={{ marginTop: 4, color: danger ? statusColor.urgent.fg : colors.text }}>{t(`see_${urgency}` as 'see_routine')}</Text>
+          <Text style={{ marginTop: 8, color: colors.muted, fontSize: 12 }}>{t('symptomSource')}</Text>
+        </Card>
         <Button title={t('reportSymptoms')} variant="ghost" onPress={() => setResult(null)} />
       </Screen>
     );
