@@ -102,7 +102,7 @@ def heatmap(user: User = Depends(require_roles(*STAFF)), db: Session = Depends(g
             "benchmark_pct": region.prevalence_benchmark,
             "open_cases": open_cases,
             "source": app_source(),
-            "benchmark_source": {"label": "SSGI 2024 (NTT), Kemenkes RI", "year": 2024},
+            "benchmark_source": {"label": "SSGI 2024, kabupaten/kota (Kemenkes RI)", "year": 2024},
         })
     return out
 

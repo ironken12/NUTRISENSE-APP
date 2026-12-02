@@ -217,6 +217,10 @@ def test_dashboard_endpoints(client, auth):
     # Every figure carries its source and year.
     assert s["source"]["year"] and s["reference"]["stunting_ntt"]["year"] == 2024
     assert heat[0]["source"]["year"] and heat[0]["benchmark_source"]["year"] == 2024
+    # Each region carries its district's SSGI 2024 figure; the province figure stays in the summary.
+    bench = {h["region"]["district"]: h["benchmark_pct"] for h in heat}
+    assert bench == {"Kota Kupang": 26.9, "Kabupaten Kupang": 39.5, "Timor Tengah Selatan": 56.8, "Rote Ndao": 32.4}
+    assert "kabupaten/kota" in heat[0]["benchmark_source"]["label"] and s["reference"]["stunting_ntt"]["value"] == 37.0
     assert proj["source"] and proj["years"][0] <= proj["years"][1]
 
 

@@ -32,6 +32,14 @@ log = logging.getLogger(__name__)
 
 DEMO_PASSWORD = "Demo1234!"
 NTT_SSGI_2024 = 37.0
+# Stunting (stunted + severely stunted, %) by district, SSGI 2024 (Kemenkes RI); data/ntt_districts_ssgi2024.csv.
+# The seed regions use their district's figure; NTT_SSGI_2024 stays the province reference.
+DISTRICT_SSGI_2024 = {
+    "Kota Kupang": 26.9,
+    "Kabupaten Kupang": 39.5,  # "Kupang" in the SSGI file
+    "Timor Tengah Selatan": 56.8,
+    "Rote Ndao": 32.4,
+}
 
 REGIONS = [
     # name, district, lat, lng, rural, transport difficulty, (Puskesmas, placeholder phone, km to it, posyandu day of month)
@@ -151,7 +159,7 @@ def seed_if_empty(db: Session) -> bool:
     regions = []
     for name, district, lat, lng, rural, diff, (pkm, phone, km, day) in REGIONS:
         r = Region(name=name, district=district, province="Nusa Tenggara Timur", lat=lat, lng=lng, rural=rural,
-                   prevalence_benchmark=NTT_SSGI_2024, transport_difficulty=diff, puskesmas_name=pkm, puskesmas_phone=phone,
+                   prevalence_benchmark=DISTRICT_SSGI_2024.get(district, NTT_SSGI_2024), transport_difficulty=diff, puskesmas_name=pkm, puskesmas_phone=phone,
                    facility_km=km, posyandu_day=day)
         db.add(r)
         regions.append(r)
