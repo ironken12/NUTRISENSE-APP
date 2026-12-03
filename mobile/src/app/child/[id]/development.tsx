@@ -81,7 +81,8 @@ export default function DevelopmentScreen() {
         ))}
       </Card>
       <Card tint={statusColor.info.bg}>
-        <Text style={{ color: statusColor.info.fg, fontWeight: '700' }}>ℹ️ {d.note}</Text>
+        {/* A calm note, not a warning: regular weight and the normal text colour. */}
+        <Text style={{ color: colors.inkSoft, lineHeight: 22 }}>ℹ️ {d.note}</Text>
       </Card>
     </Screen>
   );

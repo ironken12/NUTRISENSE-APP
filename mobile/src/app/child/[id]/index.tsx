@@ -298,6 +298,24 @@ export default function ChildDetail() {
         <Button title={t('tileMeasure')} icon="add-circle" variant={emergency ? 'secondary' : undefined} onPress={() => router.push(`/child/${id}/measure`)} />
       </View>
 
+      {/* Everyday shortcuts right under "Catat tumbuh", so feeding tools are one tap away (ASI only before 6 months) */}
+      <Card>
+        {c.age_months < 6 ? (
+          <Row style={{ alignItems: 'flex-start', gap: 4 }}>
+            <QuickAction emoji="🤱" tone="pink" label={t('asiTitle')} onPress={() => router.push(`/child/${id}/asi`)} />
+            <QuickAction emoji="💉" tone="blue" label={t('kiaTitle')} onPress={() => router.push(`/child/${id}/kia`)} />
+            <QuickAction emoji="📈" tone="green" label={t('growthHistory')} onPress={() => router.push(`/child/${id}/history`)} />
+          </Row>
+        ) : (
+          <Row style={{ alignItems: 'flex-start', gap: 4 }}>
+            <QuickAction emoji="📸" tone="orange" label="NutriScan" onPress={() => router.push(`/nutriscan?child=${id}`)} />
+            <QuickAction emoji="✍️" tone="green" label={t('actLogMeal')} onPress={() => router.push(`/child/${id}/meal?action=manual`)} />
+            <QuickAction emoji="🗓️" tone="blue" label={t('nutritionPlan')} onPress={() => router.push(`/child/${id}/nutrition`)} />
+            <QuickAction emoji="👩‍🍳" tone="pink" label={t('recipes')} onPress={() => router.push(`/child/${id}/recipes`)} />
+          </Row>
+        )}
+      </Card>
+
       {m && <GrowthTrend childId={id} name={name} />}
 
       {/* Nuri's short guidance and what to do */}
@@ -335,23 +353,6 @@ export default function ChildDetail() {
 
       <DevelopmentSummary childId={id} />
 
-      {/* Food shortcuts: ASI only before 6 months */}
-      <Card>
-        {c.age_months < 6 ? (
-          <Row style={{ alignItems: 'flex-start', gap: 4 }}>
-            <QuickAction emoji="🤱" tone="pink" label={t('asiTitle')} onPress={() => router.push(`/child/${id}/asi`)} />
-            <QuickAction emoji="💉" tone="blue" label={t('kiaTitle')} onPress={() => router.push(`/child/${id}/kia`)} />
-            <QuickAction emoji="📈" tone="green" label={t('growthHistory')} onPress={() => router.push(`/child/${id}/history`)} />
-          </Row>
-        ) : (
-          <Row style={{ alignItems: 'flex-start', gap: 4 }}>
-            <QuickAction emoji="📸" tone="orange" label="NutriScan" onPress={() => router.push(`/nutriscan?child=${id}`)} />
-            <QuickAction emoji="✍️" tone="green" label={t('actLogMeal')} onPress={() => router.push(`/child/${id}/meal?action=manual`)} />
-            <QuickAction emoji="🗓️" tone="blue" label={t('nutritionPlan')} onPress={() => router.push(`/child/${id}/nutrition`)} />
-            <QuickAction emoji="👩‍🍳" tone="pink" label={t('recipes')} onPress={() => router.push(`/child/${id}/recipes`)} />
-          </Row>
-        )}
-      </Card>
 
       {mom && (
         <Card>

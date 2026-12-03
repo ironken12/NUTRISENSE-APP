@@ -93,15 +93,16 @@ export default function History() {
       {/* Every measurement, one line each */}
       <Card>
         {rows.map((x, i) => (
-          <Row key={x.id} style={{ paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderColor: colors.line }}>
-            <View style={{ flex: 1, gap: 4, alignItems: 'flex-start' }}>
+          // Date and numbers on one line, the status underneath with the full width, so it never wraps to two lines.
+          <View key={x.id} style={{ paddingVertical: 10, gap: 6, alignItems: 'flex-start', borderTopWidth: i ? 1 : 0, borderColor: colors.line }}>
+            <Row style={{ alignSelf: 'stretch', justifyContent: 'space-between', gap: 8 }}>
               <Text style={{ fontSize: 14, fontWeight: i === 0 ? '700' : '400' }}>{formatDate(x.measured_at, lang)}</Text>
-              <StatusPill status={zWords(x.haz, lang, 'height').key} label={zWords(x.haz, lang, 'height').text} />
-            </View>
-            <Text style={{ fontSize: 14, fontWeight: '600' }}>
-              {fmtNum(x.height_cm, lang)} cm · {fmtNum(x.weight_kg, lang, 2)} kg
-            </Text>
-          </Row>
+              <Text style={{ fontSize: 14, fontWeight: '600' }}>
+                {fmtNum(x.height_cm, lang)} cm · {fmtNum(x.weight_kg, lang, 2)} kg
+              </Text>
+            </Row>
+            <StatusPill status={zWords(x.haz, lang, 'height').key} label={zWords(x.haz, lang, 'height').text} />
+          </View>
         ))}
       </Card>
       <Button title={t('tileMeasure')} icon="add-circle" onPress={() => router.push(`/child/${id}/measure`)} />

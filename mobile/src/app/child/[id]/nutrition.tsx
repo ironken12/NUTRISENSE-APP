@@ -4,7 +4,8 @@ import { View } from 'react-native';
 
 import { RecipeCard } from '../../../components/Recipes';
 import { Text } from '../../../components/Text';
-import { Badge, Bar, Bubble, Button, Card, ErrorBox, H2, Loading, Row, Screen } from '../../../components/ui';
+import { Mascot } from '../../../components/Mascot';
+import { Badge, Bar, Button, Card, ErrorBox, H2, Loading, Row, Screen } from '../../../components/ui';
 import { api, errorText } from '../../../lib/api';
 import { isStaff, useAuth } from '../../../lib/auth';
 import { fmtNum, FOOD_EMOJI, formatDate, NUTRIENT_EMOJI } from '../../../lib/fun';
@@ -100,16 +101,19 @@ export default function Nutrition() {
       )}
 
       {p.tips.length > 0 && (
-        <Bubble mood="happy" tint={colors.lavenderSoft}>
-          <View>
-            <Text style={{ fontWeight: '900', marginBottom: 4 }}>💡 {t('tips')}</Text>
-            {p.tips.map((tip) => (
-              <Text key={tip} style={{ marginBottom: 6, lineHeight: 21 }}>
-                • {tip}
-              </Text>
-            ))}
-          </View>
-        </Bubble>
+        // Full width, so the tips are easy to read (the mascot sits in the heading, not in a side column).
+        <Card tint={colors.lavenderSoft}>
+          <Row style={{ gap: 10, marginBottom: 8 }}>
+            <Mascot size={40} mood="happy" />
+            <Text style={{ fontWeight: '800', fontSize: 16 }}>💡 {t('tips')}</Text>
+          </Row>
+          {p.tips.map((tip) => (
+            <Row key={tip} style={{ alignItems: 'flex-start', gap: 8, marginBottom: 8 }}>
+              <Text style={{ lineHeight: 22, color: colors.primary, fontWeight: '800' }}>•</Text>
+              <Text style={{ flex: 1, lineHeight: 22 }}>{tip}</Text>
+            </Row>
+          ))}
+        </Card>
       )}
 
       {p.meal_plan.length > 0 && (
