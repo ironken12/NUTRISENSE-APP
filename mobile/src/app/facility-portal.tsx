@@ -5,7 +5,7 @@ import { Platform, View } from 'react-native';
 import { visitTitle } from '../components/FacilityLink';
 import { PermissionNotice } from '../components/PermissionNotice';
 import { Text } from '../components/Text';
-import { Button, Card, Chip, ErrorBox, Field, H2, Row, Screen, StatusPill } from '../components/ui';
+import { Button, Card, Chip, Empty, ErrorBox, Field, H2, Row, Screen, StatusPill } from '../components/ui';
 import { api, ApiError, NetworkError } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { ensureCamera, PermissionState } from '../lib/camera';
@@ -29,7 +29,9 @@ const RANGE: Record<Num, [number, number]> = {
  */
 export default function FacilityPortal() {
   const { t, lang, user } = useAuth();
-  const facs = useApi<Facility[]>('/api/facilities');
+  // The portal is for Puskesmas staff (doctors, officers); others get a plain note instead of a 403 error.
+  const allowed = !!user && ['doctor', 'officer', 'admin'].includes(user.role);
+  const facs = useApi<Facility[]>(allowed ? '/api/facilities' : null);
   const [facility, setFacility] = useState<number | null>(null);
   const [code, setCode] = useState('');
   const [visit, setVisit] = useState<number | null>(null);
@@ -124,6 +126,7 @@ export default function FacilityPortal() {
     setNotes('');
   };
 
+  if (!allowed) return <Screen><Empty text={t('portalStaffOnly')} /></Screen>;
   if (done) {
     const flagged = done.risk.reasons.length > 0 && done.risk.key !== 'ok' && done.risk.key !== 'unknown';
     return (

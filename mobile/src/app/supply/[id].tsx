@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 
-import { Badge, Button, Card, ErrorBox, H2, Loading, P, Row, Screen } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, H2, Loading, P, Row, Screen } from '../../components/ui';
 import { api, errorText } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { formatDuration } from '../../lib/fun';
@@ -37,7 +37,8 @@ export default function SupplyDetail() {
     }
   };
 
-  if (!req) return <Screen>{list.error ? <ErrorBox message={list.error} /> : <Loading />}</Screen>;
+  // Not in this user's list (another area, or no longer there): say so instead of spinning forever.
+  if (!req) return <Screen>{list.error ? <ErrorBox message={list.error} /> : list.data ? <Empty text={t('supplyNotFound')} /> : <Loading />}</Screen>;
   const options = pending ? plan.data?.options : req.decision.options;
   const chosen = pending ? plan.data?.chosen : req.decision.chosen;
 
