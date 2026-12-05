@@ -86,3 +86,35 @@ visit list was recorded as completed, and leaving "Tambah anak" without saving a
 `mobile/src/lib/study.ts` (new), `settings.tsx`, `_layout.tsx` (tap counter), `child/new.tsx`,
 `child/[id]/measure.tsx`, `child/[id]/symptoms.tsx`, `scan.tsx`, `KaderHome.tsx`, `i18n.ts`. Backend: 443 passed;
 browser suites 48/48, 83/83, 37/37.
+
+## Step 7. Six more child danger signs (`96de4a9`)
+
+After a paediatric review, six signs were added to the child danger signs in `backend/app/ai/symptoms.py`: lower chest
+indrawing, noisy breathing (grunting or stridor), bluish, very pale or mottled skin, signs of dehydration, a child who
+cannot be comforted, and fever in a baby under 3 months (`infant_fever`, under 91 days of age: fever or high fever at
+that age becomes this sign; for an older child a tapped `infant_fever` counts as plain fever). Each behaves like the
+existing danger signs: tapped or typed, with or without AI consent, it opens an emergency case and sends the Kader a
+"DARURAT" alert; Nuri's chat flags them too. The free-text lexicon covers Indonesian and English phrasings and ignores
+look-alikes and negations ("baju biru", "agak pucat", "anak rewel", "tidak ngorok", "matanya tidak cekung", "sudah
+pipis"). The lethargy key is unchanged; its label now reads "Sangat lemah, sulit dibangunkan, atau tidak merespons".
+In the app the new signs are on the symptom check (long labels as full-width rows) and in the guide's danger list.
+Files: `symptoms.py`, `routers/children.py`, `symptoms.tsx`, `SymptomTiles.tsx`, `i18n.ts`, `fun.ts`, `guide.tsx`;
+tests `test_paeds_danger_signs.py` (new, 51 tests) and `test_young_infant.py` (updated for the new sign). Existing
+defaults (risk model, Table 4.9 triage) are unchanged; the four workflow cases give the same results. Backend: 494
+passed; browser suites 48/48, 83/83, 37/37 (feature B20 now taps the renamed under-3-months fever tile).
+
+## Step 8. Head circumference, for health workers (`2653f22`)
+
+An optional "Lingkar kepala (cm)" field in step 3 of recording a measurement, with the hint "Opsional. Ukur melingkar
+bagian kepala yang paling lebar, di atas alis dan telinga." and a check that the number lies between 25 and 60 cm.
+The backend computes the WHO head circumference-for-age z-score (WHO Child Growth Standards, 0 to 60 months, LMS
+table `zhcage` added to `who_lms.json` as `hcfa`). Only health workers (Kader, officers, doctors) see it, on the child
+profile and after saving; mothers do not. Below -2 SD the card reads "Lingkar kepala kecil untuk usianya, perlu dicek
+tenaga kesehatan dan cek perkembangan anak" with a link to the development checklist. It is not a risk-model input and
+does not change triage (tested: the same child with and without a small head gets the same risk level, probabilities,
+urgency and actions). Files: `growth.py`, `who_lms.json`, `models.py`, `database.py` (new column), `schemas.py`,
+`serializers.py`, `routers/children.py`, `measure.tsx`, `child/[id]/index.tsx`, `HeadCircumference.tsx` (new),
+`i18n.ts`, `types.ts`; test `test_head_circumference.py` (new, 11 tests: WHO medians, -2 and +3 SD at months 0, 24 and
+60 for both sexes, the published -2/+2 SD lines at birth, empty field, out of range, no effect on the model or
+triage). Also on the child profile the staff z-score tiles now use the Indonesian decimal comma, like the rest of the
+screen. Backend: 505 passed; browser suites 48/48, 83/83, 37/37 on a fresh demo database.
