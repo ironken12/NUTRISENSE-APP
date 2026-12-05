@@ -167,8 +167,10 @@ def list_facilities(user: User = Depends(require_roles("doctor", "officer", "adm
 @router.post("/facility-portal/checkup", status_code=201)
 def portal_checkup(body: PortalExamIn, user: User = Depends(require_roles("doctor", "officer", "admin")), db: Session = Depends(get_db)):
     """Demo of the facility side: builds the FHIR Bundle a Puskesmas system would send and runs it through the same
-    parser and checks as /api/integrations/fhir. Off in production: there, results come only from facility systems."""
-    if get_settings().environment == "production":
+    parser and checks as /api/integrations/fhir. Off in production, where results come only from facility systems,
+    except on a demo deployment (NUTRISENSE_ALLOW_DEMO=1: public demo accounts and fictional data)."""
+    settings = get_settings()
+    if settings.environment == "production" and not settings.allow_demo:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Not found")
     facility = db.get(HealthFacility, body.facility_id)
     if facility is None or not facility.active:

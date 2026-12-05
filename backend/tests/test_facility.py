@@ -367,3 +367,15 @@ def test_demo_portal_is_off_in_production(client, auth, monkeypatch):
     r = client.post("/api/facility-portal/checkup", headers=auth("doctor@nutrisense.id"),
                     json={"facility_id": 1, "link_code": "NS-7KQ2MP", "bp_systolic": 110})
     assert r.status_code == 404
+
+
+def test_demo_portal_works_on_a_demo_deployment(client, auth, monkeypatch):
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "environment", "production")
+    monkeypatch.setattr(get_settings(), "allow_demo", True)
+    # Past the production switch: an unknown facility gets the portal's own answer (nothing is saved, so the
+    # seeded mother's data stays as the other tests expect).
+    r = client.post("/api/facility-portal/checkup", headers=auth("doctor@nutrisense.id"),
+                    json={"facility_id": 99999, "link_code": "NS-7KQ2MP", "bp_systolic": 110})
+    assert r.status_code == 404 and r.json()["detail"] == "Facility not found", r.text
