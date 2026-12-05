@@ -191,7 +191,8 @@ def _record_measurement(db: Session, child: Child, body: MeasurementIn, user: Us
                             {"message": "Biologically implausible measurement; please re-measure", "flags": errors, "z_scores": z.as_dict()})
     measured_by = body.measured_by or ("kader" if user.role == "kader" else "mother")
     m = GrowthMeasurement(child_id=child.id, measured_at=measured_at, age_months=age, weight_kg=body.weight_kg,
-                          height_cm=body.height_cm, muac_cm=body.muac_cm, position=body.position, haz=z.haz, waz=z.waz,
+                          height_cm=body.height_cm, muac_cm=body.muac_cm, head_circumference_cm=body.head_circumference_cm,
+                          position=body.position, haz=z.haz, waz=z.waz,
                           whz=z.whz, source="kader" if user.role == "kader" else body.source, client_uuid=body.client_uuid,
                           recorded_by_id=user.id, measured_by=measured_by, oedema=body.oedema)
     db.add(m)

@@ -1,7 +1,7 @@
 """Model -> JSON helpers used by the routers."""
 from datetime import date
 
-from .ai import kia
+from .ai import growth, kia
 from .ai.growth import age_in_months, classify_haz, classify_waz, classify_whz
 from .ai.triage import SUPPLY_CATALOG
 from .models import (Case, Child, GrowthMeasurement, Locker, MealLog, Notification, Region, RiskAssessment,
@@ -28,7 +28,13 @@ def measurement(m: GrowthMeasurement) -> dict:
             "weight_kg": m.weight_kg, "height_cm": m.height_cm, "muac_cm": m.muac_cm, "position": m.position,
             "haz": m.haz, "waz": m.waz, "whz": m.whz, "haz_class": classify_haz(m.haz), "waz_class": classify_waz(m.waz),
             "whz_class": classify_whz(m.whz), "source": m.source, "client_uuid": m.client_uuid,
-            "measured_by": m.measured_by, "oedema": m.oedema}
+            "measured_by": m.measured_by, "oedema": m.oedema, **head_circumference(m)}
+
+
+def head_circumference(m: GrowthMeasurement) -> dict:
+    """Head circumference and its WHO z-score (empty when not measured). Not a risk-model input and not used in triage."""
+    hcz = growth.head_circumference_z(m.child.sex, m.age_months, m.head_circumference_cm) if m.child else None
+    return {"head_circumference_cm": m.head_circumference_cm, "hcz": hcz, "hcz_class": growth.classify_hcz(hcz)}
 
 
 def assessment(a: RiskAssessment | None) -> dict | None:

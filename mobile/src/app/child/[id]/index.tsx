@@ -4,6 +4,7 @@ import { Alert, Linking, Platform, Pressable, View } from 'react-native';
 
 import { AssessmentView, fmtZ } from '../../../components/AssessmentView';
 import { ChartData, GrowthChart } from '../../../components/GrowthChart';
+import { HeadCircumferenceCard } from '../../../components/HeadCircumference';
 import { Escalation } from '../../../components/SymptomTiles';
 import { SyncBanner } from '../../../components/SyncBanner';
 import { Text } from '../../../components/Text';
@@ -54,7 +55,7 @@ function MetricTile({ label, full, z, kind, plain, value }: { label: string; ful
   const c = statusColor[w.key];
   const m = METRIC[kind];
   return (
-    <View accessible accessibilityLabel={`${full}: ${fmtZ(z)} SD, ${w.text}`} style={{ flex: plain ? undefined : 1, backgroundColor: m.tone.bg, borderRadius: 18, padding: 12, gap: 4 }}>
+    <View accessible accessibilityLabel={`${full}: ${fmtZ(z, lang)} SD, ${w.text}`} style={{ flex: plain ? undefined : 1, backgroundColor: m.tone.bg, borderRadius: 18, padding: 12, gap: 4 }}>
       <Row style={{ gap: 5 }}>
         <Icon name={m.icon} size={14} color={m.tone.fg} />
         <Text style={{ fontSize: 12.5, fontWeight: '600', color: m.tone.fg }}>{label}</Text>
@@ -68,7 +69,7 @@ function MetricTile({ label, full, z, kind, plain, value }: { label: string; ful
       ) : (
         <>
           <Text style={{ fontSize: 20, fontWeight: '900', color: c.fg }}>
-            {fmtZ(z)} <Text style={{ fontSize: 12, fontWeight: '600' }}>SD</Text>
+            {fmtZ(z, lang)} <Text style={{ fontSize: 12, fontWeight: '600' }}>SD</Text>
           </Text>
           <Row style={{ gap: 5, alignItems: 'flex-start' }}>
             <View style={{ marginTop: 5 }}>
@@ -294,6 +295,8 @@ export default function ChildDetail() {
       ) : (
         <P muted>{t('noMeasurementYet')}</P>
       )}
+      {/* Head circumference: health workers only; not part of the risk model or triage */}
+      {m ? <View style={{ marginTop: 8 }}><HeadCircumferenceCard m={m} childId={id} /></View> : null}
       <View style={{ marginTop: 10, marginBottom: 10 }}>
         <Button title={t('tileMeasure')} icon="add-circle" variant={emergency ? 'secondary' : undefined} onPress={() => router.push(`/child/${id}/measure`)} />
       </View>

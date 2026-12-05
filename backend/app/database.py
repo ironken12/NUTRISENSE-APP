@@ -34,7 +34,7 @@ _ADDED_COLUMNS = {
     "supply_requests": {"pregnancy_id": "INTEGER"},
     "children": {"birth_gestational_weeks": "FLOAT", "father_height_cm": "FLOAT", "mother_age_at_birth": "FLOAT",
                  "birth_order": "INTEGER", "household_under5": "INTEGER", "household_assets": "JSON"},
-    "growth_measurements": {"measured_by": "VARCHAR(10)", "oedema": "BOOLEAN"},
+    "growth_measurements": {"measured_by": "VARCHAR(10)", "oedema": "BOOLEAN", "head_circumference_cm": "FLOAT"},
     "users": {"token_version": "INTEGER DEFAULT 0"},
     "pregnancy_danger_reports": {"client_uuid": "VARCHAR(64)", "contacted_at": "TIMESTAMP WITH TIME ZONE", "contacted_by_id": "INTEGER",
                                  "outcome": "VARCHAR(24)", "outcome_at": "TIMESTAMP WITH TIME ZONE", "outcome_by_id": "INTEGER"},

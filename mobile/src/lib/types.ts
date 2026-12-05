@@ -58,6 +58,9 @@ export interface Measurement {
   weight_kg: number;
   height_cm: number;
   muac_cm: number | null;
+  head_circumference_cm?: number | null;
+  hcz?: number | null;
+  hcz_class?: 'small' | 'normal' | 'large' | null;
   position: 'lying' | 'standing';
   haz: number | null;
   waz: number | null;

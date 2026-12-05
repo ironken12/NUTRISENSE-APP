@@ -125,6 +125,7 @@ class GrowthMeasurement(Base):
     weight_kg: Mapped[float] = mapped_column(Float)
     height_cm: Mapped[float] = mapped_column(Float)
     muac_cm: Mapped[float | None] = mapped_column(Float, nullable=True)
+    head_circumference_cm: Mapped[float | None] = mapped_column(Float, nullable=True)  # optional; staff view only
     position: Mapped[str] = mapped_column(String(10), default="standing")  # lying | standing
     haz: Mapped[float | None] = mapped_column(Float, nullable=True)
     waz: Mapped[float | None] = mapped_column(Float, nullable=True)

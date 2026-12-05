@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
 import { AssessmentView } from '../../../components/AssessmentView';
+import { HeadCircumferenceCard } from '../../../components/HeadCircumference';
 import { Mascot } from '../../../components/Mascot';
 import { Escalation } from '../../../components/SymptomTiles';
 import { Text } from '../../../components/Text';
@@ -68,7 +69,7 @@ function Steps({ step }: { step: number }) {
 }
 
 /** One confirmed number on the review step: icon, value and what it is. */
-function ReviewRow({ icon, tone, value, label }: { icon: 'resize' | 'scale' | 'calendar' | 'body' | 'person' | 'footsteps'; tone: Tone; value: string; label: string }) {
+function ReviewRow({ icon, tone, value, label }: { icon: 'resize' | 'scale' | 'calendar' | 'body' | 'person' | 'footsteps' | 'happy'; tone: Tone; value: string; label: string }) {
   return (
     <Row style={{ gap: 14, paddingVertical: 10 }}>
       <IconChip icon={icon} tone={tone} size={46} />
@@ -93,6 +94,7 @@ export default function Measure() {
   const [weight, setWeight] = useState('');
   const [height, setHeight] = useState('');
   const [muac, setMuac] = useState('');
+  const [hc, setHc] = useState('');
   const [date, setDate] = useState(localDate());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -113,6 +115,8 @@ export default function Measure() {
   if (last && weight && Math.abs(num(weight) - last.weight_kg) > 3) warnings.push(`${t('warnWeightJump')} (${fmtNum(last.weight_kg, lang, 2)} kg)`);
   const bad = measurementProblems(num(weight), num(height));
   const blocked = bad.weight || bad.height;
+  // Head circumference is optional; a number outside 25-60 cm is a typo (the server refuses it too).
+  const hcBad = !!hc && !(num(hc) >= 25 && num(hc) <= 60);
   const swap = () => {
     setWeight(height);
     setHeight(weight);
@@ -123,6 +127,7 @@ export default function Measure() {
       weight_kg: num(weight),
       height_cm: num(height),
       muac_cm: muac ? num(muac) : null,
+      head_circumference_cm: hc ? num(hc) : null,
       position: pos,
       measured_at: date,
       measured_by: by,
@@ -173,6 +178,7 @@ export default function Measure() {
           </Text>
           <Text style={{ color: colors.muted }}>{formatDate(m.measured_at, lang)}</Text>
         </Card>
+        <HeadCircumferenceCard m={m} childId={id} />
         {result.assessment && <AssessmentView a={result.assessment} facility={c?.facility} kaderPhone={c?.care_team?.find((x) => x.role === 'kader')?.phone} />}
         <Button title={`${t('seeProfileOf')} ${name}`} onPress={() => router.replace(`/child/${id}`)} icon="arrow-forward" />
         {/* At the posyandu a Kader measures one child after another: straight back to the visit list. */}
@@ -273,6 +279,7 @@ export default function Measure() {
             </Row>
             {otherDate && <Field label={t('measuredAt')} value={date} onChangeText={setDate} keyboardType="numbers-and-punctuation" />}
             <Field label={`💪 ${t('muac')}`} value={muac} onChangeText={setMuac} keyboardType="decimal-pad" />
+            <Field label={`🧒 ${t('headCirc')}`} hint={t('headCircHint')} error={hcBad ? t('hcRange') : null} value={hc} onChangeText={setHc} keyboardType="decimal-pad" placeholder={`${t('eg')} 45`} />
           </Card>
           <Card>
             <Text style={{ fontSize: 14, fontWeight: '600', marginBottom: 8 }}>👤 {t('measuredBy')}</Text>
@@ -304,7 +311,7 @@ export default function Measure() {
               <Button title={t('back')} variant="ghost" onPress={() => setStep(2)} />
             </View>
             <View style={{ flex: 2 }}>
-              <Button title={t('next')} icon="arrow-forward" disabled={!weight || !height || !oedema || !/^\d{4}-\d{2}-\d{2}$/.test(date)} onPress={() => setStep(4)} />
+              <Button title={t('next')} icon="arrow-forward" disabled={!weight || !height || !oedema || hcBad || !/^\d{4}-\d{2}-\d{2}$/.test(date)} onPress={() => setStep(4)} />
             </View>
           </Row>
         </>
@@ -322,6 +329,7 @@ export default function Measure() {
             <ReviewRow icon="scale" tone="orange" value={`${weight} kg`} label={t('weight')} />
             <ReviewRow icon="calendar" tone="lavender" value={formatDate(date, lang)} label={t('dateLbl')} />
             {muac ? <ReviewRow icon="body" tone="green" value={`${muac} cm`} label={t('muac')} /> : null}
+            {hc ? <ReviewRow icon="happy" tone="blue" value={`${hc} cm`} label={t('headCircShort')} /> : null}
             <ReviewRow icon="person" tone="pink" value={by === 'kader' ? 'Kader' : t('byMother')} label={t('measuredBy')} />
             <ReviewRow icon="footsteps" tone={oedema === 'yes' ? 'orange' : 'green'} value={oedema === 'yes' ? t('yesSwollen') : t('noLbl')} label={t('oedemaShort')} />
           </Card>

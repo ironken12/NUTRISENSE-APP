@@ -121,6 +121,7 @@ class MeasurementIn(BaseModel):
     weight_kg: float = Field(gt=0.5, lt=40)
     height_cm: float = Field(gt=35, lt=135)
     muac_cm: float | None = Field(default=None, gt=5, lt=30)
+    head_circumference_cm: float | None = Field(default=None, ge=25, le=60, description="Optional; WHO HC-for-age, staff view only")
     position: str = Field(default="standing", pattern="^(lying|standing)$")
     source: str = Field(default="app", pattern="^(app|kader|iot)$")
     measured_by: str | None = Field(default=None, pattern="^(mother|kader)$", description="Who measured: the mother or a Kader")

@@ -112,6 +112,28 @@ def compute_z_scores(sex: str, age_months: float, weight_kg: float, height_cm: f
     return ZScores(haz=haz, waz=waz, whz=whz, height_used_cm=round(h, 1))
 
 
+HC_SMALL_Z = -2.0  # below -2 SD: small head for age (WHO), a reason for a health worker to check the child
+
+
+def head_circumference_z(sex: str, age_months: float, hc_cm: float | None) -> float | None:
+    """WHO head circumference-for-age z-score (0-60 months). None when no head circumference was entered or the age
+    is outside the standard. Shown to health workers only; it feeds neither the risk model nor triage."""
+    if hc_cm is None or sex not in ("male", "female") or age_months < 0 or age_months > MAX_AGE_MONTHS + 0.99:
+        return None
+    lms = _lms("hcfa", sex, min(age_months, MAX_AGE_MONTHS))
+    return _z(hc_cm, lms, restricted=False) if lms else None
+
+
+def classify_hcz(hcz: float | None) -> str | None:
+    if hcz is None:
+        return None
+    if hcz < HC_SMALL_Z:
+        return "small"
+    if hcz > 2:
+        return "large"
+    return "normal"
+
+
 def reference_curve(sex: str, indicator: str = "hfa", z_values=(-3, -2, 0, 2)) -> dict:
     """Points for plotting WHO reference bands in the mobile growth chart (x = age in months)."""
     out: dict = {str(z): [] for z in z_values}
