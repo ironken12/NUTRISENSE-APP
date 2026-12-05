@@ -87,7 +87,9 @@ export default function Measure() {
   const studyDone = useStudyTask('record_measurement');
   const sync = useSync();
   const child = useApi<Child>(`/api/children/${id}`);
-  const [by, setBy] = useState<'mother' | 'kader'>(user?.role === 'kader' ? 'kader' : 'mother');
+  // Until someone picks, a Kader starts on "Kader" (also when the signed-in user loads after the screen opens).
+  const [byChoice, setBy] = useState<'mother' | 'kader' | null>(null);
+  const by = byChoice ?? (user?.role === 'kader' ? 'kader' : 'mother');
   const [oedema, setOedema] = useState<'no' | 'yes' | null>(null);
   const [step, setStep] = useState(1);
   const [position, setPosition] = useState<Pos | null>(null);
