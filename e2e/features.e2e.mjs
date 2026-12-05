@@ -247,13 +247,13 @@ await feature('B19', 'Anak', 'Hapus data anak', 'Delete a child’s record', 'Ha
   const kid = (await kidsOf(maria)).Fitur; const r = await call('DELETE', `/api/children/${kid.id}`, null, maria);
   expect(r.status === 204, `status ${r.status}`); expect(!(await kidsOf(maria)).Fitur, 'still listed');
 });
-await feature('B20', 'Anak', 'Cek gejala: bayi di bawah 2 bulan', 'Symptom check: baby under 2 months', 'Bayi 20 hari: lihat tanda bahaya bayi, ketuk “Demam”', 'Tanda bahaya bayi muda tampil; demam langsung peringatan merah dengan tombol 119', async () => {
+await feature('B20', 'Anak', 'Cek gejala: bayi di bawah 2 bulan', 'Symptom check: baby under 2 months', 'Bayi 20 hari: lihat tanda bahaya bayi, ketuk “Bayi di bawah 3 bulan demam”', 'Tanda bahaya bayi muda tampil; demam langsung peringatan merah dengan tombol 119', async () => {
   const born = new Date(Date.now() - 20 * 864e5).toISOString().slice(0, 10);
   const r = await call('POST', '/api/children', { name: 'Bayi Fitur Fanggidae', sex: 'female', birth_date: born }, maria); expect(r.status === 201, `create ${r.status}`);
   try {
     await M.go(`/child/${r.json.id}/symptoms`);
     for (const s of ['Kulit / mata kuning', 'Tali pusat merah / bernanah', 'Badan dingin', 'Napas merintih']) expect(await M.has(s), s);
-    await M.text('Demam').click(); await M.wait(600);
+    await M.text('Bayi di bawah 3 bulan demam').click(); await M.wait(600);
     for (const s of ['🚨 Perlu pertolongan segera', '119']) expect(await M.has(s), s);
   } finally { await call('DELETE', `/api/children/${r.json.id}`, null, maria); }
 });

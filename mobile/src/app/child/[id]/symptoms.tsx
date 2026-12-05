@@ -19,15 +19,22 @@ import { useApi } from '../../../lib/useApi';
 import { colors, statusColor } from '../../../theme';
 
 const COMMON = ['fever', 'cough', 'diarrhea', 'vomiting', 'runny_nose', 'poor_appetite'];
-const URGENT = ['convulsions', 'fast_breathing', 'unable_to_drink', 'lethargy', 'bloody_stool', 'oedema'];
+// Existing danger signs first, then the red flags added after the paediatric review of December 2026.
+const URGENT = ['convulsions', 'fast_breathing', 'unable_to_drink', 'lethargy', 'bloody_stool', 'oedema',
+  'chest_indrawing', 'noisy_breathing', 'blue_pale_skin', 'dehydration', 'inconsolable'];
+// Fever before 3 months (under 91 days) is a danger sign of its own (backend INFANT_FEVER_DAYS).
+const INFANT_FEVER_DAYS = 91;
 const OTHER = ['rash', 'worms', 'weight_loss', 'repeated_illness'];
 // WHO IMCI, sick young infant (under 2 months): fever and poor feeding are danger signs too, and four signs only a
 // newborn shows get their own tiles. Same set as the backend's YOUNG_INFANT_DANGER_SIGNS (ai/symptoms.py), so
 // the call buttons appear at once, also offline when the server cannot be asked.
 const YOUNG_INFANT_DAYS = 60;
 const YOUNG_EXTRA = ['jaundice', 'cord_infection', 'hypothermia', 'grunting'];
-const YOUNG_URGENT = [...URGENT, 'fever', 'poor_appetite', ...YOUNG_EXTRA];
+const YOUNG_URGENT = [...URGENT, 'fever', 'infant_fever', 'poor_appetite', ...YOUNG_EXTRA];
 const YOUNG_COMMON = COMMON.filter((k) => !YOUNG_URGENT.includes(k));
+// 2 to 3 months: the 2-59 month set plus fever (shown as the infant_fever tile, so "Demam" leaves the common block).
+const INFANT_URGENT = [...URGENT, 'fever', 'infant_fever'];
+const INFANT_COMMON = COMMON.filter((k) => k !== 'fever');
 
 /** Days since birth from the child's record (cached, so it works offline); null while the record is loading. */
 function ageDays(birth: string | undefined): number | null {
@@ -41,9 +48,14 @@ function symptomLabel(k: string, lang: Lang, young: boolean): string {
   return label(young && YOUNG_INFANT_SYMPTOM_LABELS[k] ? YOUNG_INFANT_SYMPTOM_LABELS : SYMPTOM_LABELS, k, lang);
 }
 
-function Tile({ k, on, danger, young, onPress }: { k: string; on: boolean; danger?: boolean; young: boolean; onPress: () => void }) {
+/** A label that would need more than three lines in a third of the width. */
+function isLong(k: string, lang: Lang, young: boolean): boolean {
+  return symptomLabel(k, lang, young).length > 30;
+}
+
+function Tile({ k, on, danger, row, young, onPress }: { k: string; on: boolean; danger?: boolean; row?: boolean; young: boolean; onPress: () => void }) {
   const { lang } = useAuth();
-  return <SymptomTile emoji={SYMPTOM_EMOJI[k]} label={symptomLabel(k, lang, young)} on={on} danger={danger} onPress={onPress} />;
+  return <SymptomTile emoji={SYMPTOM_EMOJI[k]} label={symptomLabel(k, lang, young)} on={on} danger={danger} row={row} onPress={onPress} />;
 }
 
 export default function Symptoms() {
@@ -64,8 +76,11 @@ export default function Symptoms() {
   const name = child.data?.name.split(' ')[0] ?? '';
   const days = ageDays(child.data?.birth_date);
   const young = days !== null && days >= 0 && days < YOUNG_INFANT_DAYS;
-  const urgentKeys = young ? YOUNG_URGENT : URGENT;
-  const commonKeys = young ? YOUNG_COMMON : COMMON;
+  const infant = days !== null && days >= 0 && days < INFANT_FEVER_DAYS;
+  const urgentKeys = young ? YOUNG_URGENT : infant ? INFANT_URGENT : URGENT;
+  const commonKeys = young ? YOUNG_COMMON : infant ? INFANT_COMMON : COMMON;
+  // Tiles in the red block: a newborn's own signs first, then fever (as infant_fever) and feeding, then the rest.
+  const urgentTiles = young ? [...YOUNG_EXTRA, 'infant_fever', 'poor_appetite', ...URGENT] : infant ? [...URGENT, 'infant_fever'] : URGENT;
   const urgentSelected = selected.some((s) => urgentKeys.includes(s));
   const toggle = (k: string) => setSelected((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]));
 
@@ -153,8 +168,12 @@ export default function Symptoms() {
         {young && <Text style={{ fontWeight: '700', color: statusColor.urgent.fg, marginBottom: 8 }}>{t('youngInfantNote')}</Text>}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {/* For a young baby, her own signs come first: they are the ones a mother would not think of. */}
-          {(young ? [...YOUNG_EXTRA, 'fever', 'poor_appetite', ...URGENT] : URGENT).map((k) => (
+          {urgentTiles.filter((k) => !isLong(k, lang, young)).map((k) => (
             <Tile key={k} k={k} danger young={young} on={selected.includes(k)} onPress={() => toggle(k)} />
+          ))}
+          {/* Long labels as full-width rows below the tiles, in the same order. */}
+          {urgentTiles.filter((k) => isLong(k, lang, young)).map((k) => (
+            <Tile key={k} k={k} danger row young={young} on={selected.includes(k)} onPress={() => toggle(k)} />
           ))}
         </View>
       </Card>

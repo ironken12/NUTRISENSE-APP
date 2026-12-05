@@ -14,6 +14,9 @@ from app.ai import llm, symptoms
 # The 2-59 month danger set as it was before this change (WHO IMCI 2014 general danger signs + same-day signs).
 OLD_DANGER = {"unable_to_drink", "vomits_everything", "convulsions", "lethargy", "fast_breathing", "bloody_stool", "oedema"}
 YOUNG_EXTRA = {"fever", "high_fever", "poor_appetite", "jaundice", "cord_infection", "hypothermia", "grunting"}
+# Added after the paediatric review of December 2026 (at every age; infant_fever only before 91 days).
+PAEDS_2026 = {"chest_indrawing", "noisy_breathing", "blue_pale_skin", "dehydration", "inconsolable", "infant_fever"}
+CURRENT_DANGER = OLD_DANGER | PAEDS_2026
 
 
 # --- New keys: Indonesian lexicon, "-nya" forms, negation, look-alikes ---------------------------------------------
@@ -49,28 +52,35 @@ def test_new_keys_negation_and_look_alikes(text, key):
 # --- Age-aware danger set --------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("age_days", [0, 14, 59])
 def test_young_infant_danger_set(age_days):
-    assert set(symptoms.danger_signs_for(symptoms.SYMPTOM_KEYS, age_days)) == OLD_DANGER | YOUNG_EXTRA
+    assert set(symptoms.danger_signs_for(symptoms.SYMPTOM_KEYS, age_days)) == CURRENT_DANGER | YOUNG_EXTRA
     for key in YOUNG_EXTRA:
-        assert symptoms.interpret("", [key], age_days=age_days)["danger_signs"] == [key]
+        # Fever under 3 months also carries infant_fever (December 2026).
+        expected = sorted({key, "fever", "infant_fever"}) if key in ("fever", "high_fever") else [key]
+        assert symptoms.interpret("", [key], age_days=age_days)["danger_signs"] == expected
 
 
 @pytest.mark.parametrize("age_days", [60, 61, 365, 59 * 30, None, -3])
 def test_rules_for_2_to_59_months_do_not_change(age_days):
-    # Same danger set as before for every key, including the new ones (unknown or impossible age: the 2-59 month set).
-    assert set(symptoms.danger_signs_for(symptoms.SYMPTOM_KEYS, age_days)) == OLD_DANGER
-    assert symptoms.DANGER_SIGNS == OLD_DANGER
+    # From 2 months the young-infant signs stay ordinary symptoms. The only change (December 2026): fever is a danger
+    # sign (infant_fever) until 91 days, and the paediatric red flags count at every age. Unknown or impossible age:
+    # the 2-59 month set, without infant_fever.
+    infant = age_days in (60, 61)
+    assert set(symptoms.danger_signs_for(symptoms.SYMPTOM_KEYS, age_days)) == (CURRENT_DANGER if infant else CURRENT_DANGER - {"infant_fever"})
+    assert symptoms.DANGER_SIGNS == CURRENT_DANGER
     for key in YOUNG_EXTRA:
-        assert symptoms.interpret("", [key], age_days=age_days)["danger_signs"] == []
+        expected = ["infant_fever"] if infant and key in ("fever", "high_fever") else []
+        assert symptoms.interpret("", [key], age_days=age_days)["danger_signs"] == expected
     r = symptoms.interpret("demam 3 hari, tidak mau makan, badannya kuning", age_days=age_days)
-    assert {"fever", "poor_appetite", "jaundice"} <= set(r["symptoms"]) and r["danger_signs"] == []
+    assert {"fever", "poor_appetite", "jaundice"} <= set(r["symptoms"]) and r["danger_signs"] == (["infant_fever"] if infant else [])
     assert symptoms.interpret("anak kejang", age_days=age_days)["danger_signs"] == ["convulsions"]
 
 
 def test_free_text_fever_in_a_two_week_old():
     r = symptoms.interpret("bayi 2 minggu panas 38 derajat", age_days=14)
     assert "fever" in r["danger_signs"] and r["duration_days"] is None
-    # The same words for a 3-month-old: fever is a symptom, not a danger sign.
-    assert symptoms.interpret("bayi 2 minggu panas 38 derajat", age_days=90)["danger_signs"] == []
+    # Until 91 days fever is still a danger sign (infant_fever); from 91 days it is a symptom, not a danger sign.
+    assert symptoms.interpret("bayi 2 minggu panas 38 derajat", age_days=90)["danger_signs"] == ["infant_fever"]
+    assert symptoms.interpret("bayi 2 minggu panas 38 derajat", age_days=91)["danger_signs"] == []
 
 
 def test_claude_merge_path_is_age_aware(monkeypatch):
@@ -156,7 +166,7 @@ def test_young_infant_fever_is_an_emergency_end_to_end(client, auth, ai_consent)
     r = client.post(f"/api/children/{cid}/symptoms", headers=h, json={"description": "", "symptoms": ["fever"]})
     assert r.status_code == 201, r.text
     body = r.json()
-    assert body["report"]["danger_signs"] == ["fever"]
+    assert body["report"]["danger_signs"] == ["fever", "infant_fever"]
     a = body["assessment"]
     assert a is not None and a["triage"]["urgency"] == "emergency" and a["guardrail"] == "danger_signs_present"
     assert a["risk_level"] == "high" and a["triage"]["actions"][0]["code"] == "go_facility_now"
@@ -184,7 +194,7 @@ def test_young_infant_free_text_and_new_keys_end_to_end(client, auth):
 
 def test_older_baby_fever_is_not_an_emergency(client):
     h = _register(client, f"older-{uuid.uuid4().hex[:6]}@test.id")
-    cid = _child(client, h, 90)
+    cid = _child(client, h, 120)  # from 91 days fever is no longer a danger sign (infant_fever ends at 3 months)
     r = client.post(f"/api/children/{cid}/symptoms", headers=h, json={"symptoms": ["fever", "jaundice"]})
     assert r.status_code == 201
     assert r.json()["report"]["danger_signs"] == [] and r.json()["assessment"] is None  # no measurement, no danger sign
@@ -193,6 +203,6 @@ def test_older_baby_fever_is_not_an_emergency(client):
 def test_catalog_lists_the_young_infant_set(client):
     cat = client.get("/api/symptoms/catalog").json()
     assert cat["young_infant_days"] == 60
-    assert set(cat["young_infant_danger_signs"]) == OLD_DANGER | YOUNG_EXTRA
-    assert set(cat["danger_signs"]) == OLD_DANGER
+    assert set(cat["young_infant_danger_signs"]) == CURRENT_DANGER | YOUNG_EXTRA
+    assert set(cat["danger_signs"]) == CURRENT_DANGER and cat["infant_fever_days"] == 91
     assert YOUNG_EXTRA - {"fever", "high_fever", "poor_appetite"} <= set(cat["symptoms"])

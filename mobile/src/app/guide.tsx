@@ -10,7 +10,11 @@ const SECTIONS = {
   id: [
     {
       emoji: '🚨', title: 'Segera ke Puskesmas jika anak:', status: 'urgent' as const,
-      items: ['Kejang', 'Tidak bisa minum atau menyusu', 'Muntah terus, semua yang diminum keluar', 'Sangat lemas atau sulit dibangunkan', 'Napas cepat atau sesak', 'BAB berdarah', 'Bengkak di kedua kaki'],
+      items: ['Kejang', 'Tidak bisa minum atau menyusu', 'Muntah terus, semua yang diminum keluar', 'Sangat lemah, sulit dibangunkan, atau tidak merespons', 'Napas cepat atau sesak', 'BAB berdarah', 'Bengkak di kedua kaki',
+        // Added after the paediatric review (December 2026), the same list as the symptom check.
+        'Dada bagian bawah tertarik ke dalam saat bernapas', 'Napas berbunyi (merintih atau suara kasar)',
+        'Bibir atau kulit kebiruan, sangat pucat, atau belang-belang', 'Tanda kurang cairan: sangat jarang buang air kecil, mata cekung, atau mulut sangat kering',
+        'Menangis terus dan tidak bisa ditenangkan', 'Bayi di bawah 3 bulan demam'],
     },
     {
       emoji: '📏', title: 'Pantau pertumbuhan', status: 'info' as const,
@@ -28,7 +32,10 @@ const SECTIONS = {
   en: [
     {
       emoji: '🚨', title: 'Go to the Puskesmas now if the child:', status: 'urgent' as const,
-      items: ['Has convulsions', 'Cannot drink or breastfeed', 'Vomits everything', 'Is very weak or hard to wake', 'Breathes fast or with difficulty', 'Has blood in the stool', 'Has swelling of both feet'],
+      items: ['Has convulsions', 'Cannot drink or breastfeed', 'Vomits everything', 'Is very weak, hard to wake, or not responding', 'Breathes fast or with difficulty', 'Has blood in the stool',
+        'Has swelling of both feet', 'Has the lower chest pulling in when breathing', 'Grunts or breathes with a harsh noise',
+        'Has bluish lips or skin, is very pale, or has mottled skin', 'Shows signs of dehydration: very little urine, sunken eyes, or a very dry mouth',
+        'Keeps crying and cannot be comforted', 'Has a fever and is under 3 months old'],
     },
     {
       emoji: '📏', title: 'Monitor growth', status: 'info' as const,

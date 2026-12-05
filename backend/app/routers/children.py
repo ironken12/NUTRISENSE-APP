@@ -394,7 +394,8 @@ def report_symptoms(child_id: int, body: SymptomIn, lang: str | None = None, use
     parsed = symptom_ai.interpret(body.description, body.symptoms, L, age_days=age_days) if use_ai else {
         **symptom_ai.interpret_rules(body.description), "danger_signs": [], "summary": None, "other_concerns": [], "interpreted_by": "rules"}
     if not use_ai:
-        parsed["symptoms"] = sorted(set(parsed["symptoms"]) | {s for s in body.symptoms if s in symptom_ai.SYMPTOM_KEYS})
+        parsed["symptoms"] = sorted(symptom_ai.with_age_signs(set(parsed["symptoms"]) | {s for s in body.symptoms if s in symptom_ai.SYMPTOM_KEYS},
+                                                             age_days))
         parsed["danger_signs"] = symptom_ai.danger_signs_for(parsed["symptoms"], age_days)
     report = SymptomReport(child_id=child.id, reported_by_id=user.id, description=body.description or None,
                            symptoms=parsed["symptoms"], danger_signs=parsed["danger_signs"],
@@ -422,4 +423,6 @@ def list_symptoms(child_id: int, user: User = Depends(get_current_user), db: Ses
 def symptom_catalog():
     return {"symptoms": symptom_ai.SYMPTOM_KEYS, "danger_signs": sorted(symptom_ai.DANGER_SIGNS),
             # Babies under `young_infant_days` days old (from the child's record): these are danger signs too.
-            "young_infant_days": symptom_ai.YOUNG_INFANT_DAYS, "young_infant_danger_signs": sorted(symptom_ai.YOUNG_INFANT_DANGER_SIGNS)}
+            "young_infant_days": symptom_ai.YOUNG_INFANT_DAYS, "young_infant_danger_signs": sorted(symptom_ai.YOUNG_INFANT_DANGER_SIGNS),
+            # Fever is a danger sign (infant_fever) for a baby under this many days old.
+            "infant_fever_days": symptom_ai.INFANT_FEVER_DAYS}

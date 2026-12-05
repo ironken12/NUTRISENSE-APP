@@ -43,6 +43,8 @@ export const SYMPTOM_EMOJI: Record<string, string> = {
   weight_loss: '⚖️', bloody_stool: '🩸', sunken_eyes: '👁️', repeated_illness: '🔁', high_fever: '🔥', vomits_everything: '🤮',
   // Young-infant danger signs: emoji from before 2019, so they also show on old Android phones.
   jaundice: '💛', cord_infection: '⭕', hypothermia: '❄️', grunting: '😣',
+  // Paediatric review, December 2026 (also emoji from before 2019).
+  chest_indrawing: '⬇️', noisy_breathing: '🔊', blue_pale_skin: '💙', dehydration: '💧', inconsolable: '😭', infant_fever: '🌡️',
 };
 
 export const NUTRIENT_EMOJI: Record<string, string> = {

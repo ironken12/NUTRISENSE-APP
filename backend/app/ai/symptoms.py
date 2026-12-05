@@ -14,10 +14,19 @@ SYMPTOM_KEYS = [
     "vomits_everything", "convulsions", "lethargy", "unable_to_drink", "poor_appetite", "oedema",
     "weight_loss", "sunken_eyes", "rash", "worms", "repeated_illness",
     "jaundice", "cord_infection", "hypothermia", "grunting",
+    # Added after a paediatric review (December 2026): further red flags for a sick child.
+    "chest_indrawing", "noisy_breathing", "blue_pale_skin", "dehydration", "inconsolable", "infant_fever",
 ]
 
 # WHO IMCI general danger signs + signs that need same-day facility care (children aged 2-59 months).
-DANGER_SIGNS = {"unable_to_drink", "vomits_everything", "convulsions", "lethargy", "fast_breathing", "bloody_stool", "oedema"}
+DANGER_SIGNS = {"unable_to_drink", "vomits_everything", "convulsions", "lethargy", "fast_breathing", "bloody_stool", "oedema",
+                # Paediatric review, December 2026 (WHO IMCI 2014 and Pocket Book 2013): lower chest indrawing; grunting
+                # or stridor; central cyanosis, severe pallor or mottled skin; signs of dehydration; a child who cannot be
+                # comforted; and any fever before 3 months (infant_fever, only ever set for a baby under 91 days).
+                "chest_indrawing", "noisy_breathing", "blue_pale_skin", "dehydration", "inconsolable", "infant_fever"}
+
+# Fever before 3 months is a danger sign (infant_fever). Under 60 days the young-infant set below already counts fever.
+INFANT_FEVER_DAYS = 91
 
 # Young infant: birth up to (not including) 2 months = 60 days of age.
 # WHO IMCI chart booklet 2014, "Sick young infant age up to 2 months": not feeding well, fever (37.5 C or above) or
@@ -41,9 +50,23 @@ def danger_set(age_days: int | None) -> set[str]:
     return YOUNG_INFANT_DANGER_SIGNS if is_young_infant(age_days) else DANGER_SIGNS
 
 
+def with_age_signs(symptoms: list[str] | set[str], age_days: int | None) -> set[str]:
+    """Age rules on top of what was reported: a baby under 3 months with fever (typed or tapped) also has infant_fever,
+    and infant_fever counts as fever too; for an older child, or an unknown age, infant_fever falls back to plain fever."""
+    out = set(symptoms)
+    infant = age_days is not None and 0 <= age_days < INFANT_FEVER_DAYS
+    if infant and out & {"fever", "high_fever"}:
+        out.add("infant_fever")
+    if "infant_fever" in out:
+        out.add("fever")
+        if not infant:
+            out.discard("infant_fever")
+    return out
+
+
 def danger_signs_for(symptoms: list[str] | set[str], age_days: int | None) -> list[str]:
     """The danger signs among `symptoms` for a child of this age (days, from the child's record)."""
-    return sorted(set(symptoms) & danger_set(age_days))
+    return sorted(with_age_signs(symptoms, age_days) & danger_set(age_days))
 
 
 # Plain words for reasons and notifications (the app has its own copy for the symptom tiles).
@@ -52,7 +75,7 @@ LABELS: dict[str, tuple[str, str]] = {
     "high_fever": ("demam tinggi", "high fever"), "cough": ("batuk", "cough"), "runny_nose": ("pilek", "runny nose"),
     "fast_breathing": ("napas cepat / sesak", "fast or difficult breathing"), "vomiting": ("muntah", "vomiting"),
     "vomits_everything": ("muntah terus", "vomits everything"), "convulsions": ("kejang", "convulsions"),
-    "lethargy": ("sangat lemas / sulit dibangunkan", "very weak or hard to wake"),
+    "lethargy": ("sangat lemah, sulit dibangunkan, atau tidak merespons", "very weak, hard to wake, or not responding"),
     "unable_to_drink": ("tidak bisa minum / menyusu", "unable to drink or breastfeed"), "poor_appetite": ("tidak mau makan", "poor appetite"),
     "oedema": ("bengkak kedua kaki", "swelling of both feet"), "weight_loss": ("berat badan turun", "weight loss"),
     "sunken_eyes": ("mata cekung", "sunken eyes"), "rash": ("ruam", "rash"), "worms": ("cacingan", "worms"),
@@ -61,6 +84,13 @@ LABELS: dict[str, tuple[str, str]] = {
     "jaundice": ("kulit atau mata kuning", "yellow skin or eyes"),
     "cord_infection": ("tali pusat merah, bernanah atau bau", "red, pus-filled or smelly cord"),
     "hypothermia": ("badan teraba dingin", "body feels cold"), "grunting": ("napas merintih", "grunting breathing"),
+    # Paediatric review, December 2026.
+    "chest_indrawing": ("dada bagian bawah tertarik ke dalam saat bernapas", "lower chest pulls in when breathing"),
+    "noisy_breathing": ("napas berbunyi (merintih atau suara kasar)", "grunting or harsh noisy breathing"),
+    "blue_pale_skin": ("bibir atau kulit kebiruan, sangat pucat, atau belang-belang", "bluish lips or skin, very pale, or mottled skin"),
+    "dehydration": ("tanda kurang cairan", "signs of dehydration"),
+    "inconsolable": ("menangis terus dan tidak bisa ditenangkan", "keeps crying and cannot be comforted"),
+    "infant_fever": ("bayi di bawah 3 bulan demam", "fever in a baby under 3 months"),
 }
 
 
@@ -120,6 +150,22 @@ PHRASES: dict[str, list[str]] = {
     "cord_infection": [r"omfalitis", r"omphalitis"],
     "hypothermia": [r"hipotermi", r"hypotherm", r"feels? (very )?cold", r"cold to (the )?touch"],
     "grunting": [r"merintih", r"\brintih", r"mengerang", r"grunt"],
+    # Paediatric review, December 2026. Each pattern needs the body part or a whole phrase: a bare "biru" (a blue shirt),
+    # "pucat" (slightly pale) or "rewel" (fussy) is not a red flag.
+    "chest_indrawing": [r"tarikan dinding dada", r"dinding dada (tertarik|masuk|cekung)", r"dada (bawah |bagian bawah )?(tertarik|cekung|masuk)( ke dalam)?",
+                        r"chest (in ?drawing|indrawing|pulls? in|sucks? in|caves? in)", r"lower chest (wall )?(pulls?|draws?|sinks?) in"],
+    "noisy_breathing": [r"merintih", r"\brintih", r"ngorok", r"mengorok", r"stridor", r"napas ((?!tidak |bukan |belum |not |no )\w+ )?(berbunyi|bunyi|grok|ngik|krok)",
+                        r"bunyi (saat )?(ber)?napas", r"grunting", r"noisy breathing", r"harsh breathing", r"wheezing noise"],
+    "blue_pale_skin": [r"kebiruan", r"membiru", r"pucat (sekali|pasi)", r"sangat pucat", r"pucat (seperti|kayak) mayat",
+                       r"(kulit|badan|tubuh)( \w+)? belang", r"belang belang", r"cyanos", r"bluish", r"turn(s|ed|ing)? blue",
+                       r"blue (lips|skin|tongue)", r"(lips|skin|tongue) (is |are |look |looks |turned |turning )?blue", r"very pale", r"mottled"],
+    "dehydration": [r"dehidrasi", r"dehydrat", r"(jarang|tidak|belum|sedikit sekali) (buang air kecil|bak|pipis|kencing|pipis)",
+                    r"mata ((?!tidak |bukan |belum |not |no )\w+ )?cekung", r"ubun ubun cekung", r"mulut ((?!tidak |bukan |belum |not |no )\w+ )?(sangat )?kering", r"(bibir|lidah) ((?!tidak |bukan |belum |not |no )\w+ )?(sangat )?kering( sekali)?",
+                    r"sunken eyes", r"dry mouth", r"very little (urine|pee)", r"(not|hasn't|hasnt|no) (peed|peeing|pee|urinat\w*)",
+                    r"no wet (nappies|nappy|diapers?)"],
+    "inconsolable": [r"rewel terus", r"(menangis|nangis) (terus|tanpa henti|tidak berhenti)", r"tidak (bisa|mau) (di)?tenang(kan)?",
+                     r"tidak (bisa|mau) (di)?diamkan", r"tidak berhenti (menangis|nangis)", r"inconsolable", r"(won't|can't|cannot) (stop crying|be comforted|be calmed)",
+                     r"keeps? crying"],
 }
 
 # (symptom, body/subject word, state word, max tokens apart, exclude-if-next-token)
@@ -377,6 +423,9 @@ _SYSTEM = (
     "lepeh = spitting food out). Only report symptoms the text actually states or clearly implies; do not "
     "diagnose. `summary` is one neutral sentence restating what was reported, written in the language given "
     "in the request. `other_concerns` lists anything clinically relevant that the symptom list cannot express. "
+    "Red flags at any age: dada tertarik ke dalam = chest_indrawing, ngorok / stridor / napas berbunyi = noisy_breathing, "
+    "bibir atau kulit kebiruan / sangat pucat / belang = blue_pale_skin, jarang pipis / mata cekung / mulut sangat kering = dehydration, "
+    "menangis terus dan tidak bisa ditenangkan = inconsolable. Never report infant_fever; the app sets it from the age. "
     "Young-infant signs: kuning = yellow skin or eyes (jaundice; not yellow stool, not a 'kuning langsat' skin tone), "
     "tali pusat / pusar merah, bernanah or bau = cord_infection, badan teraba dingin = hypothermia, merintih = grunting; "
     "'tidak mau menyusu' = unable_to_drink, 'malas menyusu' or 'isapan lemah' = poor_appetite. "
@@ -410,6 +459,7 @@ def interpret(text: str, extra_symptoms: list[str] | None = None, lang: str = "i
             summary = ai.get("summary")
             other = ai.get("other_concerns", [])
 
+    symptoms = with_age_signs(symptoms, age_days)
     if "poor_appetite" in symptoms:
         appetite = "poor"
     return {

@@ -2193,7 +2193,7 @@ export const SYMPTOM_LABELS: Record<string, { id: string; en: string }> = {
   vomiting: { id: 'Muntah', en: 'Vomiting' },
   vomits_everything: { id: 'Muntah semua', en: 'Vomits everything' },
   convulsions: { id: 'Kejang', en: 'Convulsions' },
-  lethargy: { id: 'Sangat lemas', en: 'Very weak / lethargic' },
+  lethargy: { id: 'Sangat lemah, sulit dibangunkan, atau tidak merespons', en: 'Very weak, hard to wake, or not responding' },
   unable_to_drink: { id: 'Tidak bisa minum / menyusu', en: 'Unable to drink' },
   poor_appetite: { id: 'Tidak mau makan', en: 'Poor appetite' },
   oedema: { id: 'Bengkak kedua kaki', en: 'Swollen feet' },
@@ -2207,6 +2207,16 @@ export const SYMPTOM_LABELS: Record<string, { id: string; en: string }> = {
   cord_infection: { id: 'Tali pusat merah / bernanah', en: 'Red or pus-filled cord' },
   hypothermia: { id: 'Badan dingin', en: 'Body feels cold' },
   grunting: { id: 'Napas merintih', en: 'Grunting' },
+  // Red flags added after a paediatric review (December 2026); infant_fever only for a baby under 3 months.
+  chest_indrawing: { id: 'Dada bagian bawah tertarik ke dalam saat bernapas', en: 'Lower chest pulls in when breathing' },
+  noisy_breathing: { id: 'Napas berbunyi (merintih atau suara kasar)', en: 'Grunting or harsh noisy breathing' },
+  blue_pale_skin: { id: 'Bibir atau kulit kebiruan, sangat pucat, atau belang-belang', en: 'Bluish lips or skin, very pale, or mottled skin' },
+  dehydration: {
+    id: 'Tanda kurang cairan: sangat jarang buang air kecil, mata cekung, atau mulut sangat kering',
+    en: 'Signs of dehydration: very little urine, sunken eyes, or very dry mouth',
+  },
+  inconsolable: { id: 'Menangis terus dan tidak bisa ditenangkan', en: 'Keeps crying and cannot be comforted' },
+  infant_fever: { id: 'Bayi di bawah 3 bulan demam', en: 'Fever in a baby under 3 months' },
 };
 
 /** For a baby under 2 months the same key reads differently: a newborn is breastfed, not "eating". */
