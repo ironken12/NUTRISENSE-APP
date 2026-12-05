@@ -5,7 +5,8 @@
 #   e2e       - browser walkthrough (npm test), QA pass (npm run qa) and feature check (npm run features), each on a fresh demo DB, app + API on one address
 #   docker    - builds the root Dockerfile and smoke-tests it (NEVER RUN in the dev sandbox: no Docker daemon there)
 #   audit     - pip-audit and npm audit; report-only until the known expo tooling advisories are cleared
-# Versions: Python and Node match .python-version / .nvmrc at the repo root.
+# Versions: Node matches .nvmrc. Python 3.11 matches the Dockerfile; .python-version says 3.12 for the Vercel demo (Vercel runs 3.12+),
+# and the backend tests also pass on 3.12.
 # TODO (supply chain): actions are pinned to major tags; pin each to a full commit SHA (with a "# vX.Y.Z" comment).
 name: CI
 

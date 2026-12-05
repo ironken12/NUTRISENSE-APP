@@ -17,7 +17,7 @@ AI output is decision support, not a medical diagnosis. The app says so on every
 
 ## Quick start
 
-Needs **Python 3.11** and **Node.js 22** (the versions CI, the Docker image and the codespace use; see `.python-version` and `.nvmrc`).
+Needs **Python 3.11 or newer** and **Node.js 22**. CI, the Docker image and the codespace use Python 3.11; `.python-version` says 3.12 because Vercel runs 3.12 and newer (see "Put it online").
 
 ### 1. Backend
 
@@ -75,7 +75,16 @@ Or create your own mother/caregiver account with **Daftar sebagai Ibu / pengasuh
 
 The root `Dockerfile` builds a single image. The backend serves both the API and the web version of the app, so one link works on any phone's browser.
 
-**Free, no credit card: GitHub Codespaces.** A codespace is a cloud computer from GitHub, free for about 60 hours a month on personal accounts. `.devcontainer/` sets it up to build and start the app by itself.
+**Free, no credit card, always the same link: Vercel.** `vercel.json` builds the web app and runs the API as one Python function (`api/index.py`), on one address.
+
+1. Sign in at vercel.com with GitHub (the free Hobby plan; it is for personal, non-commercial projects such as a thesis demo).
+2. **Add New → Project**, import this repository, and click **Deploy**. Leave the settings as they are: `vercel.json` sets them. The first build takes about 5 minutes.
+3. Open the `….vercel.app` link and log in with a demo account (password `Demo1234!`).
+4. Recommended: keep the data. In the project, open **Storage → Create Database → Neon** (free, no card) and connect it to the project, then **Deployments → ⋯ → Redeploy**. Neon sets `DATABASE_URL`, which the app uses.
+
+Without step 4 the app still works, but each server instance starts from fresh demo data, and what you add can disappear after some minutes without visitors. With Neon, demo data is seeded once and kept. Every push to the production branch (`main`) deploys again. The first visit after a quiet spell takes a few seconds while the server starts. Login secrets are made once and stored in the database; set `NUTRISENSE_JWT_SECRET` and `NUTRISENSE_ENCRYPTION_KEY` in the project's environment variables to choose your own. This is a demo set-up: for real data use the Docker image and the production checklist below.
+
+**Also free, no credit card: GitHub Codespaces.** A codespace is a cloud computer from GitHub, free for about 60 hours a month on personal accounts. `.devcontainer/` sets it up to build and start the app by itself.
 
 1. On this repository's GitHub page, click **Code → Codespaces → Create codespace on** the branch you want.
 2. Wait about 5–10 minutes the first time.

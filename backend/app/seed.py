@@ -11,6 +11,7 @@ Demo logins (password for all: Demo1234!)
 """
 from __future__ import annotations
 
+import functools
 import logging
 import random
 from datetime import date, datetime, timedelta, timezone
@@ -52,8 +53,15 @@ REGIONS = [
 ]
 
 
+@functools.cache
+def _demo_password_hash() -> str:
+    # All demo accounts share one public password, so it is hashed once per run: hashing is slow on purpose
+    # (about 0.1 s), and 50+ demo accounts would otherwise add seconds to every fresh start.
+    return hash_password(DEMO_PASSWORD)
+
+
 def _user(db: Session, email: str, name: str, role: str, region: Region | None, phone: str | None = None) -> User:
-    u = User(email=email, password_hash=hash_password(DEMO_PASSWORD), full_name=name, role=role,
+    u = User(email=email, password_hash=_demo_password_hash(), full_name=name, role=role,
              region_id=region.id if region else None, phone=phone, language="id")
     db.add(u)
     db.flush()

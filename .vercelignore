@@ -1,0 +1,16 @@
+# Not needed to build or run the Vercel deployment. A leading "/" means "at the top of the repo only"
+# (backend/app/ai/data must stay: it holds the WHO growth tables).
+/*.zip
+/docs/
+/e2e/
+/ml/
+/sim/
+/data/
+**/node_modules
+**/__pycache__
+**/.venv
+/backend/*.db
+/backend/*.db-*
+/backend/model_store/
+/backend/uploads/
+/backend/web/

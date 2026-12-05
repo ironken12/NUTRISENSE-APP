@@ -18,8 +18,9 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 settings = get_settings()
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
+def prepare() -> None:
+    """Check the settings, create or upgrade the tables, seed demo data (if on) and register the risk model.
+    Safe to run more than once. Runs at start-up; the Vercel entry point (api/index.py) also calls it directly."""
     if settings.environment == "production" and (settings.jwt_secret.startswith("change-me") or not settings.encryption_key):
         raise RuntimeError("Set NUTRISENSE_JWT_SECRET and NUTRISENSE_ENCRYPTION_KEY before running in production")
     if settings.environment == "production" and settings.seed_demo_data and not settings.allow_demo:
@@ -34,6 +35,11 @@ async def lifespan(app: FastAPI):
 
             seed_if_empty(db)
         model_registry.get_active(db)  # registers the thesis model (ifls5-lr-1) if it is not the active run yet
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    prepare()
     yield
 
 
