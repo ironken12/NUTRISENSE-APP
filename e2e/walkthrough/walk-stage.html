@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NutriSense run-through</title>
+<style>
+  @font-face { font-family: 'PJS'; font-weight: 500; src: url(fonts/PJS-500Medium.ttf); }
+  @font-face { font-family: 'PJS'; font-weight: 600; src: url(fonts/PJS-600SemiBold.ttf); }
+  @font-face { font-family: 'PJS'; font-weight: 700; src: url(fonts/PJS-700Bold.ttf); }
+  @font-face { font-family: 'PJS'; font-weight: 800; src: url(fonts/PJS-800ExtraBold.ttf); }
+  :root { --ink: #2B2745; --muted: #6B6788; --violet: #6C5CE7; --orange: #FF8A5B; --green: #2FB38A; --role: #6C5CE7; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; font-family: 'PJS', 'DejaVu Sans', sans-serif; color: var(--ink); background: #FBF8FF; }
+  #bg { position: absolute; inset: 0;
+    background: radial-gradient(900px 700px at 8% 12%, #FFE6D8 0%, rgba(255,230,216,0) 70%), radial-gradient(900px 800px at 92% 30%, #E9E3FF 0%, rgba(233,227,255,0) 70%),
+                radial-gradient(800px 600px at 70% 105%, #DDF5EA 0%, rgba(221,245,234,0) 70%), linear-gradient(180deg, #FBF8FF, #FFF7F2); }
+  /* phone (left) */
+  #phoneWrap { position: absolute; left: 150px; top: 34px; width: 490px; height: 1012px; }
+  .phone { width: 490px; height: 1012px; border-radius: 64px; background: #2B2745; padding: 14px; box-shadow: 0 40px 90px rgba(43,39,69,.28), 0 0 0 3px #4A4470 inset; }
+  .screen { position: relative; width: 462px; height: 984px; border-radius: 52px; overflow: hidden; background: #fff; }
+  iframe { width: 390px; height: 831px; border: 0; transform: scale(1.1846); transform-origin: 0 0; }
+  #veil { position: absolute; inset: 0; background: #F7F5FF; opacity: 0; pointer-events: none; }
+  /* right panel */
+  #panel { position: absolute; left: 760px; top: 70px; width: 1060px; height: 940px; }
+  #role { display: flex; align-items: center; gap: 26px; }
+  #avatar { flex: none; width: 128px; height: 128px; border-radius: 40px; background: #fff; box-shadow: 0 14px 34px rgba(108,92,231,.18); display: flex; align-items: center; justify-content: center; font-size: 72px; }
+  #chapter { font-size: 24px; font-weight: 800; letter-spacing: 4px; text-transform: uppercase; color: var(--role); }
+  #who { font-size: 50px; font-weight: 800; letter-spacing: -1px; margin-top: 6px; }
+  #where { font-size: 26px; font-weight: 600; color: var(--muted); margin-top: 6px; }
+  #scene { margin-top: 56px; font-size: 64px; font-weight: 800; letter-spacing: -1.6px; line-height: 1.08; max-width: 1000px; }
+  #cap { margin-top: 44px; background: #fff; border-radius: 36px; box-shadow: 0 16px 40px rgba(108,92,231,.14); padding: 34px 40px; display: flex; gap: 28px; align-items: flex-start; min-height: 190px; }
+  #num { flex: none; width: 78px; height: 78px; border-radius: 24px; background: var(--role); color: #fff; font-size: 40px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 22px rgba(43,39,69,.18); }
+  #capText { font-size: 40px; font-weight: 700; line-height: 1.25; letter-spacing: -.3px; }
+  #capSub { font-size: 27px; font-weight: 600; line-height: 1.35; color: var(--muted); margin-top: 12px; }
+  #capSub:empty { display: none; }
+  /* chapter progress */
+  #prog { position: absolute; left: 760px; right: 100px; bottom: 54px; display: flex; gap: 12px; }
+  #prog div { flex: 1; font-size: 19px; font-weight: 700; color: #9A96B5; padding-top: 14px; border-top: 6px solid #E3DFF5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #prog div.done { color: var(--muted); border-top-color: #B9B0F3; }
+  #prog div.on { color: var(--ink); border-top-color: var(--role); }
+  #demo { position: absolute; right: 100px; top: 30px; font-size: 18px; font-weight: 700; color: #9A96B5; }
+  /* finger, ring, stamp */
+  #finger { position: absolute; left: 0; top: 0; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; z-index: 30; pointer-events: none;
+    background: radial-gradient(circle at 40% 35%, #fff, #FFE9DD 55%, rgba(255,138,91,.65)); box-shadow: 0 8px 22px rgba(43,39,69,.3), 0 0 0 4px rgba(255,138,91,.65); }
+  #finger i { position: absolute; inset: 0; border-radius: 50%; background: inherit; }
+  #ring { position: absolute; border: 5px solid var(--orange); border-radius: 18px; box-shadow: 0 0 0 9px rgba(255,138,91,.22); pointer-events: none; z-index: 29; }
+  #stamp { position: absolute; left: 395px; top: 520px; transform: translateX(-50%); z-index: 32; background: var(--green); color: #fff; font-weight: 800; font-size: 40px;
+    padding: 18px 40px; border-radius: 999px; box-shadow: 0 20px 48px rgba(47,179,138,.45); white-space: nowrap; }
+  /* full-screen cards */
+  #card { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff; padding: 0 220px; }
+  #card .em { font-size: 170px; line-height: 1; }
+  #card .k { font-size: 28px; font-weight: 800; letter-spacing: 7px; text-transform: uppercase; opacity: .9; margin-top: 34px; }
+  #card .t { font-size: 96px; font-weight: 800; line-height: 1.04; letter-spacing: -2.5px; margin-top: 14px; }
+  #card .s { font-size: 38px; font-weight: 600; line-height: 1.38; margin-top: 28px; opacity: .96; max-width: 1400px; }
+  #card .list { margin-top: 36px; font-size: 32px; font-weight: 700; line-height: 1.6; text-align: left; opacity: .96; }
+  #card .brand { position: absolute; bottom: 60px; left: 0; right: 0; font-size: 30px; font-weight: 800; opacity: .9; }
+  #card .nuri { width: 220px; height: 220px; }
+  .confetti { position: absolute; width: 16px; height: 24px; border-radius: 5px; z-index: 60; pointer-events: none; }
+</style>
+</head>
+<body>
+  <div id="bg"></div>
+  <div id="demo">Demo data · names and values are fictional</div>
+  <div id="phoneWrap"><div class="phone"><div class="screen"><iframe name="app" src="about:blank"></iframe><div id="veil"></div></div></div></div>
+  <div id="panel">
+    <div id="role"><div id="avatar"></div><div><div id="chapter"></div><div id="who"></div><div id="where"></div></div></div>
+    <div id="scene"></div>
+    <div id="cap"><div id="num">1</div><div><div id="capText"></div><div id="capSub"></div></div></div>
+  </div>
+  <div id="prog"></div>
+  <div id="ring"></div>
+  <div id="finger"><i></i></div>
+  <div id="stamp"></div>
+  <div id="card"></div>
+<script src="gsap.min.js"></script>
+<script>
+  const S = Number(new URLSearchParams(location.search).get('slow') || 1);
+  gsap.globalTimeline.timeScale(1 / S);
+  const $ = (id) => document.getElementById(id);
+  const nuriSvg = `<svg class="nuri" viewBox="0 0 100 100" style="overflow:visible">
+    <path d="M50 30 C50 22 50 18 50 14" stroke="#2FB38A" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <path d="M50 18 C40 6 26 10 26 18 C34 24 44 22 50 18 Z" fill="#46C89E"/><path d="M50 16 C58 2 76 6 76 14 C68 22 57 21 50 16 Z" fill="#2FB38A"/>
+    <ellipse cx="50" cy="62" rx="34" ry="31" fill="#FFD6BF"/><ellipse cx="50" cy="68" rx="24" ry="18" fill="#FFE6D6"/>
+    <circle cx="30" cy="68" r="6" fill="#FF9E9E" opacity=".7"/><circle cx="70" cy="68" r="6" fill="#FF9E9E" opacity=".7"/>
+    <circle cx="39" cy="58" r="4.5" fill="#3B2F3A"/><circle cx="61" cy="58" r="4.5" fill="#3B2F3A"/><circle cx="40.5" cy="56.4" r="1.5" fill="#fff"/><circle cx="62.5" cy="56.4" r="1.5" fill="#fff"/>
+    <path d="M41 69 Q50 80 59 69 Z" fill="#E0564A" stroke="#3B2F3A" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
+
+  gsap.set(['#ring', '#finger', '#stamp', '#cap', '#scene'], { autoAlpha: 0 });
+  gsap.to('#phoneWrap', { y: -5, duration: 3.4, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+
+  window.setProg = (names) => { $('prog').innerHTML = names.map((n) => `<div>${n}</div>`).join(''); };
+  window.setRole = (i, em, chapter, who, where, color) => {
+    document.documentElement.style.setProperty('--role', color);
+    [...$('prog').children].forEach((d, k) => { d.className = k < i ? 'done' : k === i ? 'on' : ''; });
+    $('avatar').textContent = em; $('chapter').textContent = chapter; $('who').textContent = who; $('where').textContent = where;
+    gsap.fromTo('#role > *', { autoAlpha: 0, x: -20 }, { autoAlpha: 1, x: 0, duration: 0.5, stagger: 0.08, ease: 'power3.out' });
+    gsap.set(['#cap', '#scene'], { autoAlpha: 0 });
+  };
+  window.scene = (text) => {
+    gsap.timeline().to('#scene', { autoAlpha: 0, y: -12, duration: 0.2 })
+      .add(() => { $('scene').textContent = text; })
+      .fromTo('#scene', { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'power3.out' });
+  };
+  let n = 0;
+  window.cap = (text, sub = '') => {
+    n += 1;
+    gsap.timeline()
+      .to('#cap', { autoAlpha: 0.0, y: -10, duration: 0.2, ease: 'power2.in' })
+      .add(() => { $('num').textContent = n; $('capText').textContent = text; $('capSub').textContent = sub; })
+      .fromTo('#cap', { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'back.out(1.5)' })
+      .fromTo('#num', { scale: 0.5 }, { scale: 1, duration: 0.6, ease: 'elastic.out(1, 0.5)' }, '<');
+  };
+  window.veil = (v) => gsap.to('#veil', { opacity: v ? 1 : 0, duration: v ? 0.25 : 0.45 });
+  window.finger = (x, y, ms = 520) => { gsap.to('#finger', { autoAlpha: 1, duration: 0.2 }); gsap.to('#finger', { x, y, duration: ms / 1000, ease: 'power3.inOut', overwrite: 'auto' }); };
+  window.fingerHide = () => gsap.to('#finger', { autoAlpha: 0, duration: 0.3 });
+  window.press = () => gsap.fromTo('#finger i', { scale: 1 }, { scale: 0.7, duration: 0.12, yoyo: true, repeat: 1 });
+  window.ring = (b) => {
+    if (!b) { gsap.to('#ring', { autoAlpha: 0, duration: 0.25 }); return; }
+    gsap.set('#ring', { left: b.x - 8, top: b.y - 8, width: b.width + 16, height: b.height + 16 });
+    gsap.fromTo('#ring', { autoAlpha: 0, scale: 1.12 }, { autoAlpha: 1, scale: 1, duration: 0.35, ease: 'back.out(2)' });
+  };
+  const PAL = ['#FF8A5B', '#7B66F0', '#2FB38A', '#FFC857', '#FF6FA0', '#46C89E'];
+  window.confetti = (x = 395, y = 520, k = 50) => {
+    for (let i = 0; i < k; i++) {
+      const c = document.createElement('div'); c.className = 'confetti'; c.style.background = PAL[i % PAL.length]; document.body.appendChild(c);
+      gsap.set(c, { left: x, top: y, rotation: Math.random() * 360, scale: 0.6 + Math.random() * 0.8 });
+      gsap.timeline({ onComplete: () => c.remove() })
+        .to(c, { x: 'random(-320, 320)', y: 'random(-360, -120)', rotation: 'random(-540, 540)', duration: 0.9, ease: 'power3.out' })
+        .to(c, { y: '+=700', rotation: '+=random(-360, 360)', autoAlpha: 0, duration: 1.7, ease: 'power1.in' });
+    }
+  };
+  window.success = (text, color = '#2FB38A') => {
+    $('stamp').textContent = text; $('stamp').style.background = color;
+    gsap.timeline().fromTo('#stamp', { autoAlpha: 0, scale: 2, rotation: -10 }, { autoAlpha: 1, scale: 1, rotation: -4, duration: 0.55, ease: 'back.out(2.2)' })
+      .to('#stamp', { autoAlpha: 0, y: -40, duration: 0.5, delay: 1.5 }).set('#stamp', { y: 0 });
+    if (color === '#2FB38A') window.confetti();
+  };
+  const card = $('card');
+  window.card = (html, color, conf = false) => {
+    card.style.background = `radial-gradient(1100px 900px at 50% 40%, rgba(255,255,255,.22), rgba(255,255,255,0) 70%), ${color}`;
+    card.innerHTML = html;
+    const tl = gsap.timeline();
+    if (gsap.getProperty(card, 'autoAlpha') < 0.5) tl.set(card, { autoAlpha: 1, clipPath: 'circle(0% at 50% 50%)' }).to(card, { clipPath: 'circle(80% at 50% 50%)', duration: 0.8, ease: 'power3.inOut' });
+    tl.from(card.children, { y: 40, autoAlpha: 0, scale: 0.94, duration: 0.6, stagger: 0.09, ease: 'back.out(1.6)' }, '-=0.2');
+    const nu = card.querySelector('.nuri'); if (nu) gsap.to(nu, { y: -14, duration: 0.9, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    if (conf) tl.add(() => window.confetti(960, 500, 90), 0.5);
+  };
+  window.cardHide = () => gsap.to(card, { clipPath: 'circle(0% at 50% 50%)', duration: 0.75, ease: 'power3.inOut', onComplete: () => gsap.set(card, { autoAlpha: 0 }) });
+  window.nuri = () => nuriSvg;
+  card.style.background = '#6C5CE7'; gsap.set(card, { autoAlpha: 1, clipPath: 'circle(80% at 50% 50%)' });
+</script>
+</body>
+</html>
