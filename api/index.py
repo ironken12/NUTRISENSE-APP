@@ -5,9 +5,11 @@ This is a public DEMO with fictional data, set up so it works on Vercel's free p
 - Database: if the project has a PostgreSQL database connected (Vercel Storage -> Neon, which sets DATABASE_URL),
   the data is kept. Without one, each server instance starts from fresh demo data in /tmp and loses changes when
   Vercel stops it (after some minutes without visitors).
-- Secrets: NUTRISENSE_JWT_SECRET and NUTRISENSE_ENCRYPTION_KEY from the project's environment variables if set.
-  Otherwise random ones are made once and kept in the database, so every server instance uses the same ones.
-  That is fine for demo data, not for real data: keeping the key next to the data it protects defeats it.
+- Secrets: NUTRISENSE_JWT_SECRET and NUTRISENSE_ENCRYPTION_KEY from the project's environment variables (set them:
+  README, "Put it online"). Without them, random ones are made once and kept in the database, so every server
+  instance uses the same ones; fine for demo data, not for real data (the key sits next to the data it protects).
+  Without them AND without PostgreSQL, each instance makes its own, so a login token from one instance is refused by
+  the next one and the app keeps returning to the login page: a warning is logged.
 For real data, use the Docker image with a managed database and fixed secrets (README, "Production checklist").
 """
 import os
@@ -67,6 +69,10 @@ _pg = _boot.dialect.name == "postgresql"
 if _pg:
     _turn.execute(text("SELECT pg_advisory_lock(7270101)"))
 if not (os.environ.get("NUTRISENSE_JWT_SECRET") and os.environ.get("NUTRISENSE_ENCRYPTION_KEY")):
+    if not _pg:
+        print("WARNING: no NUTRISENSE_JWT_SECRET / NUTRISENSE_ENCRYPTION_KEY and no database: every server instance makes "
+              "its own keys, so logins break when another instance answers. Set both in the project's environment "
+              "variables (README, 'Put it online').", flush=True)
     for _key, _value in _shared_secrets(_boot).items():
         os.environ.setdefault(_key, _value)
 
