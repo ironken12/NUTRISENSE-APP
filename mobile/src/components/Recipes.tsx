@@ -7,6 +7,7 @@ import type { MenuIdea, MenuSuggestions, Recipe } from '../lib/types';
 import { colors, radius, tilePalette } from '../theme';
 import { Badge, Bubble, Card, H2, Row } from './ui';
 import { Text } from './Text';
+import { FoodPhoto, PhotoCredit } from './FoodPhoto';
 
 function Steps({ ingredients, steps }: { ingredients: string[]; steps: string[] }) {
   const { t } = useAuth();
@@ -39,6 +40,7 @@ export function RecipeCard({ recipe, index = 0 }: { recipe: Recipe; index?: numb
   return (
     <Card style={{ padding: 0, overflow: 'hidden' }}>
       <Pressable onPress={() => setOpen(!open)}>
+        <FoodPhoto dish={recipe.key} height={170} rounded={false} />
         <View style={{ backgroundColor: p.bg, padding: 18 }}>
           <Text style={{ fontSize: 30, letterSpacing: 4 }}>{recipe.foods.map((f) => FOOD_EMOJI[f] ?? '🍽️').join('')}</Text>
           <Text style={{ fontSize: 21, fontWeight: '900', color: p.fg, marginTop: 6, lineHeight: 27 }}>{recipe.name}</Text>
@@ -52,6 +54,7 @@ export function RecipeCard({ recipe, index = 0 }: { recipe: Recipe; index?: numb
           {recipe.why ? <Text style={{ color: colors.ok, fontWeight: '700', marginBottom: 6, fontSize: 16 }}>✨ {recipe.why}</Text> : null}
           <Text style={{ color: colors.muted, fontSize: 16 }}>💪 {recipe.targets.join(' · ')}</Text>
           {open && <Steps ingredients={recipe.ingredients} steps={recipe.steps} />}
+          {open && <PhotoCredit dish={recipe.key} />}
           <Text style={{ color: colors.primaryDark, fontWeight: '900', fontSize: 17, marginTop: 12 }}>{open ? `▲ ${t('hideRecipe')}` : `▼ ${t('showRecipe')}`}</Text>
         </View>
       </Pressable>

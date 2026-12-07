@@ -9,6 +9,7 @@ import { colors, radius, statusColor, tones } from '../theme';
 import { Text } from './Text';
 import { Button, Card, H2, MoreLink, PressScale, Row } from './ui';
 import { Icon } from './Icon';
+import { FoodPhoto, hasFoodPhoto } from './FoodPhoto';
 
 const emojis = (foods: string[]) => foods.filter((f) => f !== 'asi').map((f) => FOOD_EMOJI[f] ?? '🍽️').join(' ');
 
@@ -85,13 +86,14 @@ export function BestRecipeCard({ recipe, childName, onCook }: { recipe: KitchenR
   const [why, setWhy] = useState(false);
   return (
     <Card style={{ padding: 0, overflow: 'hidden', borderWidth: 2, borderColor: colors.mint }}>
+      <FoodPhoto dish={recipe.key} height={200} rounded={false} />
       <View style={{ backgroundColor: 'rgba(230,246,238,0.9)', padding: 20, gap: 8 }}>
         <View style={{ alignSelf: 'flex-start', backgroundColor: colors.mint, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 5 }}>
           <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>
             ⭐ {t('bestFor')} {childName}
           </Text>
         </View>
-        <Text style={{ fontSize: 32, letterSpacing: 2 }}>{emojis(recipe.foods)}</Text>
+        <Text style={{ fontSize: hasFoodPhoto(recipe.key) ? 24 : 32, letterSpacing: 2 }}>{emojis(recipe.foods)}</Text>
         <Text style={{ fontSize: 22, fontWeight: '900', color: colors.text, lineHeight: 28 }}>{recipe.name}</Text>
         <Meta recipe={recipe} />
         <Row style={{ marginTop: 2 }}>
@@ -133,8 +135,9 @@ export function RecipeOptionCard({ recipe, onPress }: { recipe: KitchenRecipe; o
       accessibilityLabel={`${recipe.name}, ${t('seeRecipe')}`}
       style={{ backgroundColor: '#fff', borderRadius: radius.lg, padding: 18, marginBottom: 14, borderWidth: 1.5, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 12 }}
     >
+      <FoodPhoto dish={recipe.key} width={88} height={88} />
       <View style={{ flex: 1, gap: 6 }}>
-        <Text style={{ fontSize: 26 }}>{emojis(recipe.foods)}</Text>
+        <Text style={{ fontSize: hasFoodPhoto(recipe.key) ? 20 : 26 }}>{emojis(recipe.foods)}</Text>
         <Text style={{ fontSize: 19, fontWeight: '900' }}>{recipe.name}</Text>
         <Text style={{ fontSize: 15, color: colors.muted }}>
           ⏱ {recipe.minutes} {t('minutes')} · {recipe.need_cost_idr > 0 ? `🛒 ${rupiah(recipe.need_cost_idr, lang)}` : `✓ ${t('allAtHome')}`}
@@ -163,9 +166,11 @@ export function CookView({ recipe }: { recipe: KitchenRecipe | Recipe | MenuIdea
   const { t } = useAuth();
   const kitchen = 'need' in recipe ? (recipe as KitchenRecipe) : null;
   const foods = 'foods' in recipe ? recipe.foods : [];
+  const dish = 'key' in recipe ? recipe.key : '';
   return (
     <View>
       <View style={{ marginBottom: 16, gap: 4 }}>
+        {dish ? <View style={{ marginBottom: 8 }}><FoodPhoto dish={dish} height={210} credit /></View> : null}
         {foods.length > 0 && <Text style={{ fontSize: 34, letterSpacing: 2 }}>{emojis(foods)}</Text>}
         <Text style={{ fontSize: 22, fontWeight: '900', lineHeight: 28 }}>{recipe.name}</Text>
         <Meta recipe={recipe} />
