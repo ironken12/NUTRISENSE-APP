@@ -137,4 +137,4 @@ The risk model, its inputs and thresholds, and the triage rules of Table 4.9 are
 `services/assessment.py`, `services/common.py`, `ai/nutrition.py`, `serializers.py`, `routers/children.py`,
 `routers/cases.py`, `routers/dashboard.py`, `routers/governance.py`, `routers/nutrition.py`; test
 `test_language_of_results.py` (new, 3 tests). An English sweep of every screen for all four roles finds no Indonesian
-text. Backend: 510 passed.
+text. Backend: 510 passed; browser suites 48/48, 83/83, 37/37 on a fresh demo database.
