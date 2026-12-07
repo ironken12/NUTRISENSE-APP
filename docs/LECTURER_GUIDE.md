@@ -77,6 +77,9 @@ Kader, the health office and the doctor, and their answers come back to her phon
 - Without a signal, measurements, meals and danger reports are saved on the phone and sent later.
 - On this demo, recognising food in a photo is turned off because it needs a paid AI key. In NutriScan, tap
   **No photo** and pick the foods yourself. Nuri answers from its built-in health guide rather than free-form AI.
+- Food photos in NutriScan and the recipes are example photos of similar dishes from Wikimedia Commons, under free
+  licences. The author and licence are shown on each recipe page and listed in
+  [FOOD_PHOTO_CREDITS.md](FOOD_PHOTO_CREDITS.md).
 - SATUSEHAT, the smart lockers and the deliveries are simulated, as set out in the thesis scope.
 - The demo server may go back to the original demo data from time to time, so changes you make might not stay.
 
