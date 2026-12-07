@@ -75,13 +75,13 @@ Or create your own mother/caregiver account with **Daftar sebagai Ibu / pengasuh
 
 The root `Dockerfile` builds a single image. The backend serves both the API and the web version of the app, so one link works on any phone's browser.
 
-**Free, no credit card, always the same link: Vercel.** `vercel.json` builds the web app and runs the API as one Python function (`api/index.py`, in Singapore, the closest region to NTT), on one address.
+**Free, no credit card, always the same link: Vercel.** `vercel.json` builds the web app and runs the API as one Python function (`api/index.py`), on one address. The function runs in Washington, US (`iad1`), next to the database in step 5: every page makes many database queries, so the app must run in the same region as its database. If you create the Neon database in Singapore (`sin1`, closer to NTT), change `regions` in `vercel.json` to `["sin1"]`.
 
 1. Sign in at vercel.com with GitHub (the free Hobby plan; it is for personal, non-commercial projects such as a thesis demo).
 2. **Add New → Project**, import this repository, and click **Deploy**. Leave the settings as they are: `vercel.json` sets them. The first build takes about 5 minutes.
 3. In the project, open **Settings → Environment Variables** and add `NUTRISENSE_JWT_SECRET` and `NUTRISENSE_ENCRYPTION_KEY`, each set to a long random text (for example the output of `python -c "import secrets; print(secrets.token_hex(32))"`), marked **Sensitive**. Then **Deployments → ⋯ → Redeploy**. Without them, and without the database in step 5, every server copy makes its own login key, so a login made on one copy is refused by the next one and the app keeps returning to the login page.
 4. Open the `….vercel.app` link and log in with a demo account (password `Demo1234!`).
-5. Recommended: keep the data. In the project, open **Storage → Create Database → Neon** (free, no card) and connect it to the project, then **Deployments → ⋯ → Redeploy**. Neon sets `DATABASE_URL`, which the app uses.
+5. Recommended: keep the data. In the project, open **Storage → Create Database → Neon** (free, no card), pick the region that matches `regions` in `vercel.json` (Washington, D.C. `iad1` by default), connect it to the project, then **Deployments → ⋯ → Redeploy**. The first visit after that seeds the demo data and takes about half a minute. Neon sets `DATABASE_URL`, which the app uses.
 
 Without step 5 the app still works, but each server copy keeps its own demo data: what you add can be missing on the next screen if another copy answers, and disappears after some minutes without visitors. With Neon, demo data is seeded once and kept by all copies (and if the two keys in step 3 are not set, they are made once and stored in the database). Every push to the production branch (`main`) deploys again. The first visit after a quiet spell takes a few seconds while the server starts. This is a demo set-up: for real data use the Docker image and the production checklist below.
 

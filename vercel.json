@@ -4,12 +4,12 @@
   "installCommand": "cd mobile && npm ci --no-audit --no-fund",
   "buildCommand": "cd mobile && EXPO_PUBLIC_SAME_ORIGIN_API=1 CI=1 EXPO_NO_TELEMETRY=1 npx expo export --platform web --clear --output-dir ../public",
   "outputDirectory": "public",
-  "regions": ["sin1"],
+  "regions": ["iad1"],
   "functions": {
     "api/index.py": {
       "includeFiles": "backend/app/**",
       "excludeFiles": "{mobile/**,public/**,docs/**,e2e/**,ml/**,sim/**,data/**,*.zip}",
-      "maxDuration": 60
+      "maxDuration": 300
     }
   },
   "rewrites": [

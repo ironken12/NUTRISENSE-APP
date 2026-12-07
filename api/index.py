@@ -78,8 +78,36 @@ if not (os.environ.get("NUTRISENSE_JWT_SECRET") and os.environ.get("NUTRISENSE_E
 
 from app.main import app, prepare  # noqa: E402  (Vercel serves `app`)
 
+# Seeding the demo data commits in several steps. If a start is stopped half-way (e.g. by the platform's time limit),
+# the next start would see users and skip seeding, leaving children without results. So a completed seed is marked,
+# and on PostgreSQL a partial one (users but no mark) is wiped and seeded again. A completed demo is never touched.
+_SEED_MARK = "DEMO_SEED_COMPLETE"
+
+
+def _seed_state(engine) -> str:
+    """'done', 'empty' or 'partial'."""
+    with engine.begin() as c:
+        c.execute(text("CREATE TABLE IF NOT EXISTS nutrisense_demo_secrets (name VARCHAR(64) PRIMARY KEY, value VARCHAR(128) NOT NULL)"))
+        if c.execute(text("SELECT 1 FROM nutrisense_demo_secrets WHERE name = :n"), {"n": _SEED_MARK}).first():
+            return "done"
+        has_users = c.execute(text("SELECT to_regclass('public.users') IS NOT NULL")).scalar() and \
+            c.execute(text("SELECT 1 FROM users LIMIT 1")).first() is not None
+        return "partial" if has_users else "empty"
+
+
 try:
+    if _pg:
+        _state = _seed_state(_boot)
+        if _state == "partial":
+            from app.database import Base, engine as _app_engine
+
+            print("Demo data was only partly seeded (a start was stopped half-way): seeding it again.", flush=True)
+            Base.metadata.drop_all(_app_engine)
     prepare()
+    if _pg and _state != "done":
+        with _boot.begin() as _c:
+            _c.execute(text("INSERT INTO nutrisense_demo_secrets (name, value) VALUES (:n, '1') ON CONFLICT (name) DO NOTHING"),
+                       {"n": _SEED_MARK})
 finally:
     if _pg:
         _turn.execute(text("SELECT pg_advisory_unlock(7270101)"))
