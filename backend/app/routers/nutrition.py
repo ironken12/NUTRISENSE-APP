@@ -127,10 +127,10 @@ def nutrition_plan(child_id: int, refresh: bool = False, lang: str | None = None
     latest = db.scalar(select(NutritionRecommendation).where(NutritionRecommendation.child_id == child.id)
                        .order_by(NutritionRecommendation.id.desc()))
     stale = latest is not None and any("minutes" not in r for r in latest.content.get("recipes", []))  # pre-v2 recipe format
-    if latest and not refresh and not stale:
-        return {"id": latest.id, "created_at": latest.created_at.isoformat(), **latest.content}
-
     L = lang_of(user, lang)
+    if latest and not refresh and not stale:
+        return {"id": latest.id, "created_at": latest.created_at.isoformat(), **nutrition.localized_plan(latest.content, L)}
+
     age = age_in_months(child.birth_date, date.today())
     meals = db.scalars(select(MealLog).where(MealLog.child_id == child.id).order_by(MealLog.eaten_at.desc()).limit(100)).all()
     intake = nutrition.analyse_intake(meals, age, lang=L)
@@ -141,11 +141,13 @@ def nutrition_plan(child_id: int, refresh: bool = False, lang: str | None = None
            "whz": last_m.whz if last_m else None, "symptoms": sorted({s for r in reports for s in r.symptoms})}
     risk = (a.reviewed_level or a.risk_level) if a else None
     content = nutrition.recommend(ctx, intake, risk, L, use_ai=has_consent(db, child.caregiver_id, "ai_analysis"))
+    other = "en" if L == "id" else "id"
+    content = nutrition.with_other_language(content, ctx, nutrition.analyse_intake(meals, age, lang=other), risk, L)
     rec = NutritionRecommendation(child_id=child.id, assessment_id=a.id if a else None, content=content, generated_by=content["generated_by"])
     db.add(rec)
     db.commit()
     db.refresh(rec)
-    return {"id": rec.id, "created_at": rec.created_at.isoformat(), **content}
+    return {"id": rec.id, "created_at": rec.created_at.isoformat(), **nutrition.localized_plan(content, L)}
 
 
 def _child_context(db: Session, child) -> str:

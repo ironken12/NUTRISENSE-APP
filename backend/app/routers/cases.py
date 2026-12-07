@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from .. import serializers as S
 from ..database import get_db
-from ..deps import STAFF, can_access_child, require_roles
+from ..deps import STAFF, can_access_child, lang_of, require_roles
 from ..models import Case, CaseNote, Child, RiskAssessment, User
 from ..schemas import CaseUpdateIn, ReviewIn
 from ..services.common import audit, notify
@@ -46,13 +46,13 @@ def list_cases(status_filter: str | None = None, priority: str | None = None, re
         q = q.where((Case.assigned_to_id == user.id) | (Case.doctor_id == user.id))
     cases = [c for c in db.scalars(q).all() if can_access_child(user, c.child)]
     cases.sort(key=lambda c: (c.status in ("resolved", "closed"), _PRIORITY_ORDER.get(c.priority, 9), -c.id))
-    return [S.case(c, db.get(RiskAssessment, c.assessment_id) if c.assessment_id else None) for c in cases]
+    return [S.case(c, db.get(RiskAssessment, c.assessment_id) if c.assessment_id else None, lang_of(user)) for c in cases]
 
 
 @router.get("/cases/{case_id}")
 def get_case(case_id: int, user: User = Depends(require_roles(*STAFF)), db: Session = Depends(get_db)):
     case = _case_or_404(db, case_id, user)
-    return S.case(case, db.get(RiskAssessment, case.assessment_id) if case.assessment_id else None)
+    return S.case(case, db.get(RiskAssessment, case.assessment_id) if case.assessment_id else None, lang_of(user))
 
 
 @router.patch("/cases/{case_id}")
@@ -89,7 +89,7 @@ def update_case(case_id: int, body: CaseUpdateIn, user: User = Depends(require_r
     audit(db, user, "update_case", "case", case.id, **{k: v for k, v in data.items()}, note_added=bool(note))
     db.commit()
     db.refresh(case)
-    return S.case(case, db.get(RiskAssessment, case.assessment_id) if case.assessment_id else None)
+    return S.case(case, db.get(RiskAssessment, case.assessment_id) if case.assessment_id else None, lang_of(user))
 
 
 @router.post("/assessments/{assessment_id}/review")
@@ -120,7 +120,7 @@ def review_assessment(assessment_id: int, body: ReviewIn, user: User = Depends(r
     audit(db, user, "review_assessment", "risk_assessment", a.id, model_level=a.risk_level, reviewed_level=body.reviewed_level)
     db.commit()
     db.refresh(a)
-    return S.assessment(a)
+    return S.assessment(a, lang_of(user))
 
 
 @router.get("/reviews/pending")
@@ -131,4 +131,4 @@ def pending_reviews(user: User = Depends(require_roles("kader", "doctor", "offic
     for a in rows:
         if can_access_child(user, db.get(Child, a.child_id)):
             latest_ids.setdefault(a.child_id, a)
-    return [{**S.assessment(a), "child_name": db.get(Child, a.child_id).name} for a in latest_ids.values()]
+    return [{**S.assessment(a, lang_of(user)), "child_name": db.get(Child, a.child_id).name} for a in latest_ids.values()]

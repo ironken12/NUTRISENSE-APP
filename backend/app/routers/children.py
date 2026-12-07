@@ -30,7 +30,7 @@ def list_children(region_id: int | None = None, user: User = Depends(get_current
         q = q.where((Child.kader_id == user.id) | (Child.region_id.in_(user.coverage())))
     if region_id:
         q = q.where(Child.region_id == region_id)
-    return [S.child(c, _latest_assessment(db, c.id)) for c in db.scalars(q.order_by(Child.name)).all()]
+    return [S.child(c, _latest_assessment(db, c.id), lang_of(user)) for c in db.scalars(q.order_by(Child.name)).all()]
 
 
 @router.post("/children", status_code=201)
@@ -87,7 +87,7 @@ def get_child_detail(child_id: int, user: User = Depends(get_current_user), db: 
     db.commit()
     from .family import care_info
 
-    return {**S.child(child, _latest_assessment(db, child.id)), **care_info(db, child, lang_of(user))}
+    return {**S.child(child, _latest_assessment(db, child.id), lang_of(user)), **care_info(db, child, lang_of(user))}
 
 
 @router.patch("/children/{child_id}")
@@ -109,7 +109,7 @@ def update_child(child_id: int, body: ChildUpdateIn, user: User = Depends(get_cu
     audit(db, user, "update_child", "child", child.id, fields=list(data))
     db.commit()
     db.refresh(child)
-    return S.child(child, _latest_assessment(db, child.id))
+    return S.child(child, _latest_assessment(db, child.id), lang_of(user))
 
 
 @router.delete("/children/{child_id}", status_code=204)
@@ -365,7 +365,7 @@ def growth_chart(child_id: int, indicator: str = "hfa", lang: str | None = None,
 def list_assessments(child_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     child = get_child(child_id, db, user)
     rows = db.scalars(select(RiskAssessment).where(RiskAssessment.child_id == child.id).order_by(RiskAssessment.id.desc())).all()
-    return [S.assessment(a) for a in rows]
+    return [S.assessment(a, lang_of(user)) for a in rows]
 
 
 @router.post("/children/{child_id}/assess")

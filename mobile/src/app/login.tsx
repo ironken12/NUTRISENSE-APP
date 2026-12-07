@@ -77,6 +77,8 @@ export default function Login() {
               { value: 'en', label: '🇬🇧 English' },
             ]}
           />
+          {/* For a first-time visitor (lecturer, examiner): what to try as each role, with one-tap demo logins. */}
+          <Button variant="mint" icon="map" title={t('demoTour')} onPress={() => router.push('/tour')} />
 
           <Card>
             <Text style={{ fontSize: 20, fontWeight: '900', marginBottom: 12 }}>👋 {t('loginTitle')}</Text>

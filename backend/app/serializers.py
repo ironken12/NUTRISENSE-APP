@@ -37,12 +37,29 @@ def head_circumference(m: GrowthMeasurement) -> dict:
     return {"head_circumference_cm": m.head_circumference_cm, "hcz": hcz, "hcz_class": growth.classify_hcz(hcz)}
 
 
-def assessment(a: RiskAssessment | None) -> dict | None:
+def localized(a: RiskAssessment, lang: str | None) -> tuple[list[dict], dict]:
+    """The assessment's reasons and triage in the viewer's language when it was stored in both (newer assessments);
+    otherwise as stored."""
+    tri = dict(a.triage or {})
+    alt = tri.pop("i18n", None) or {}
+    stored = tri.pop("lang", None)
+    if lang and lang != stored and lang in alt:
+        return alt[lang]["reasons"], alt[lang]["triage"]
+    return a.reasons, tri
+
+
+def top_reason(a: RiskAssessment, lang: str | None) -> str | None:
+    reasons, _ = localized(a, lang)
+    return reasons[0]["text"] if reasons else None
+
+
+def assessment(a: RiskAssessment | None, lang: str | None = None) -> dict | None:
     if a is None:
         return None
+    reasons, tri = localized(a, lang)
     return {"id": a.id, "child_id": a.child_id, "risk_level": a.reviewed_level or a.risk_level, "model_risk_level": a.risk_level,
             "probabilities": a.probabilities, "confidence": a.confidence, "needs_review": a.needs_review and a.reviewed_at is None,
-            "guardrail": a.guardrail, "explanation": a.explanation, "reasons": a.reasons, "triage": a.triage, "trend": a.trend,
+            "guardrail": a.guardrail, "explanation": a.explanation, "reasons": reasons, "triage": tri, "trend": a.trend,
             "features": a.features, "model_run_id": a.model_run_id, "reviewed_level": a.reviewed_level,
             "review_note": a.review_note, "reviewed_at": a.reviewed_at.isoformat() if a.reviewed_at else None,
             "reviewed_by_name": a.reviewed_by.full_name if a.reviewed_by else None,
@@ -57,7 +74,7 @@ def weight_gain(c: Child) -> dict:
             "two_t": kia.not_gaining(points) >= 2, "source": "KBM · Buku KIA 2020"}
 
 
-def child(c: Child, latest_assessment: RiskAssessment | None = None) -> dict:
+def child(c: Child, latest_assessment: RiskAssessment | None = None, lang: str | None = None) -> dict:
     last = c.measurements[-1] if c.measurements else None
     return {"id": c.id, "name": c.name, "sex": c.sex, "birth_date": c.birth_date.isoformat(),
             "age_months": age_in_months(c.birth_date, date.today()), "caregiver_id": c.caregiver_id,
@@ -69,7 +86,7 @@ def child(c: Child, latest_assessment: RiskAssessment | None = None) -> dict:
             "mother_age_at_birth": c.mother_age_at_birth, "birth_order": c.birth_order, "household_under5": c.household_under5,
             "household_assets": c.household_assets, "weight_gain": weight_gain(c),
             "latest_measurement": measurement(last) if last else None, "measurement_count": len(c.measurements),
-            "latest_assessment": assessment(latest_assessment)}
+            "latest_assessment": assessment(latest_assessment, lang)}
 
 
 def symptom_report(r: SymptomReport) -> dict:
@@ -83,10 +100,10 @@ def meal(m: MealLog) -> dict:
             "nutrients": m.nutrients, "food_groups": m.food_groups, "source": m.source, "ai_notes": m.ai_notes}
 
 
-def case(c: Case, a: RiskAssessment | None = None) -> dict:
+def case(c: Case, a: RiskAssessment | None = None, lang: str | None = None) -> dict:
     return {"id": c.id, "child_id": c.child_id, "child_name": c.child.name, "region": region(c.child.region),
             "status": c.status, "priority": c.priority, "urgency": c.urgency, "assigned_to_id": c.assigned_to_id,
-            "doctor_id": c.doctor_id, "assessment": assessment(a), "created_at": c.created_at.isoformat(),
+            "doctor_id": c.doctor_id, "assessment": assessment(a, lang), "created_at": c.created_at.isoformat(),
             # The family's contact, so the Kader or doctor can call straight from the case.
             "family": {"name": c.child.caregiver.full_name, "phone": c.child.caregiver.phone} if c.child.caregiver else None,
             "updated_at": c.updated_at.isoformat(), "resolved_at": c.resolved_at.isoformat() if c.resolved_at else None,
@@ -119,6 +136,9 @@ def locker(lk: Locker, lang: str = "id") -> dict:
                            "low": available(i) <= i.restock_threshold} for i in sorted(lk.inventory, key=lambda x: x.item_key)]}
 
 
-def notification(n: Notification) -> dict:
-    return {"id": n.id, "kind": n.kind, "title": n.title, "body": n.body, "data": n.data, "read": n.read,
+def notification(n: Notification, lang: str | None = None) -> dict:
+    data = dict(n.data or {})
+    both = data.pop("i18n", None) or {}
+    text = both.get(lang) or {"title": n.title, "body": n.body}
+    return {"id": n.id, "kind": n.kind, "title": text["title"], "body": text["body"], "data": data, "read": n.read,
             "created_at": n.created_at.isoformat()}

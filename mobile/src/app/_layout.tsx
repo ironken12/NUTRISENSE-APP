@@ -31,7 +31,7 @@ const headerOptions = {
   contentStyle: { backgroundColor: colors.bg },
 };
 
-const PUBLIC_PATHS = ["/", "/login", "/register"];
+const PUBLIC_PATHS = ["/", "/login", "/register", "/tour"];
 
 /** Any inner screen (child, case, settings, ...) opened without a session goes to login, e.g. after the session expires. */
 function AuthGuard() {
@@ -56,6 +56,7 @@ function RootStack() {
           name="register"
           options={{ title: t("signUp") }}
         />
+        <Stack.Screen name="tour" options={{ title: t("demoTourTitle") }} />
         <Stack.Screen
           name="settings"
           options={{ title: t("settings") }}

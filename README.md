@@ -7,7 +7,7 @@ An AI-driven health and logistics ecosystem for early stunting prevention in Ind
 | `backend/` | FastAPI + SQLAlchemy API, AI engine (WHO z-scores, thesis logistic-regression risk model, triage, nutrition, Claude integration), N.E.X.U.S. logistics simulation, SATUSEHAT/FHIR mapping |
 | `mobile/` | Expo (React Native) app for Android and iOS (also runs in a browser). One app, role-based screens for caregivers, Kaders, health officers and doctors |
 | `e2e/` | Browser test that walks through the app for every role ([how to run](e2e/README.md)) |
-| `docs/` | **[User guide](docs/USER_GUIDE.md)**: how to use the app, with screenshots · **[PRD](docs/PRD.md)**: product requirements, with IDs and status · **[ERD](docs/ERD.md)**: the data model, 30 tables · **[Business Model Canvas](docs/BUSINESS_MODEL_CANVAS.md)** |
+| `docs/` | **[Lecturer guide](docs/LECTURER_GUIDE.md)**: the live link and a 15-minute tour of every feature · **[User guide](docs/USER_GUIDE.md)**: how to use the app, with screenshots · **[PRD](docs/PRD.md)**: product requirements, with IDs and status · **[ERD](docs/ERD.md)**: the data model, 30 tables · **[Business Model Canvas](docs/BUSINESS_MODEL_CANVAS.md)** |
 
 **Scope: the first 1,000 days.** Stunting starts before birth, so NutriSense follows the pregnancy (*ibu hamil*: antenatal visits, LiLA, Hb, iron tablets, danger signs, birth and nifas) as well as the child under five, in line with Indonesia's *1000 Hari Pertama Kehidupan* approach and the national strategy for accelerating stunting reduction (Perpres 72/2021).
 

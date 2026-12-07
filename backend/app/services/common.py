@@ -21,6 +21,9 @@ def notify(db: Session, user_id: int, kind: str, title: Text, body: Text, **data
     """Store a notification in the recipient's own language. title/body may be {"id": ..., "en": ...}."""
     user = db.get(User, user_id)
     lang = user.language if user and user.language in ("id", "en") else "id"
+    if isinstance(title, dict) or isinstance(body, dict):  # keep both languages so the text follows a later language switch
+        both = {L: {"title": _in_language(title, L), "body": _in_language(body, L)} for L in ("id", "en")}
+        data = {**data, "i18n": both}
     db.add(Notification(user_id=user_id, kind=kind, title=_in_language(title, lang), body=_in_language(body, lang), data=data))
 
 

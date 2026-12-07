@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from .. import serializers as S
 from ..database import get_db
-from ..deps import get_child, get_current_user, require_roles
+from ..deps import get_child, get_current_user, lang_of, require_roles
 from ..models import AuditLog, Consent, FhirSyncLog, ModelRun, Notification, RiskAssessment, User
 from ..schemas import ConsentIn
 from ..services import fhir
@@ -86,7 +86,7 @@ def notifications(unread_only: bool = False, user: User = Depends(get_current_us
     q = select(Notification).where(Notification.user_id == user.id)
     if unread_only:
         q = q.where(Notification.read.is_(False))
-    return [S.notification(n) for n in db.scalars(q.order_by(Notification.id.desc()).limit(100)).all()]
+    return [S.notification(n, lang_of(user)) for n in db.scalars(q.order_by(Notification.id.desc()).limit(100)).all()]
 
 
 @router.post("/notifications/{notification_id}/read")
@@ -96,7 +96,7 @@ def mark_read(notification_id: int, user: User = Depends(get_current_user), db: 
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Notification not found")
     n.read = True
     db.commit()
-    return S.notification(n)
+    return S.notification(n, lang_of(user))
 
 
 @router.post("/notifications/read-all")

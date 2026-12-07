@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from .. import serializers as S
 from ..ai import kia, maternal as M, trend
 from ..database import get_db
-from ..deps import STAFF, can_access_child, require_roles
+from ..deps import STAFF, can_access_child, lang_of, require_roles
 from ..models import (AncVisit, Case, Child, GrowthMeasurement, MaternalMeasurement, ModelRun, Pregnancy, Region, RiskAssessment,
                       SupplyRequest, User)
 from ..services import logistics
@@ -120,7 +120,7 @@ def priority_list(limit: int = Query(50, ge=1, le=500), user: User = Depends(req
         rows.append({"child_id": c.id, "name": c.name, "age_months": S.child(c)["age_months"], "region": c.region.name if c.region else None,
                      "risk_level": _level(a), "urgency": a.triage.get("urgency"), "confidence": a.confidence,
                      "needs_review": a.needs_review and a.reviewed_at is None, "trend": a.trend.get("status"),
-                     "haz": a.features.get("haz"), "top_reason": a.reasons[0]["text"] if a.reasons else None,
+                     "haz": a.features.get("haz"), "top_reason": S.top_reason(a, lang_of(user)),
                      "assessed_at": a.created_at.isoformat()})
     rows.sort(key=lambda r: (order.get(r["urgency"], 9), {"high": 0, "medium": 1, "low": 2}[r["risk_level"]], r["haz"] if r["haz"] is not None else 0))
     return rows[:limit]
@@ -233,11 +233,11 @@ def area_children(
         is_new = a is None or created >= now - timedelta(days=30)
         reason = None
         if urgency == "emergency":
-            reason = a.reasons[0]["text"] if a and a.reasons else None
+            reason = S.top_reason(a, lang_of(user)) if a else None
         elif days is None or days > 35:
             reason = "Belum diukur lebih dari sebulan" if user.language == "id" else "Not measured for over a month"
         elif a and a.reasons:
-            reason = a.reasons[0]["text"]
+            reason = S.top_reason(a, lang_of(user))
         rows.append({
             "child_id": c.id, "name": c.name, "age_months": S.child(c)["age_months"], "sex": c.sex,
             "region": c.region.name if c.region else None, "region_id": c.region_id, "group": group, "risk_level": level,

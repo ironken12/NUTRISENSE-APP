@@ -335,6 +335,24 @@ def suggest_menus(age_months: float, groups_today: list[str], gaps: list[str], l
             "simple_idea": simple_idea, "suggestions": suggestions, "ai_ideas": ai_ideas, "generated_by": source}
 
 
+def with_other_language(content: dict, child_ctx: dict, intake_other: dict, risk_level: str | None, lang: str) -> dict:
+    """Add the rule-based plan in the other app language under content["i18n"], so a viewer who reads the other language
+    sees the plan in it (localized_plan picks one). The other copy never calls Claude."""
+    other = "en" if lang == "id" else "id"
+    alt = recommend(child_ctx, intake_other, risk_level, other, use_ai=False)
+    return {**content, "lang": lang, "i18n": {other: alt}}
+
+
+def localized_plan(content: dict, lang: str | None) -> dict:
+    """The plan in the viewer's language when it was stored in both; otherwise as stored. Never returns i18n/lang."""
+    c = dict(content)
+    alt = c.pop("i18n", None) or {}
+    stored = c.pop("lang", None)
+    if lang and lang != stored and lang in alt:
+        return alt[lang]
+    return c
+
+
 def recommend(child_ctx: dict, intake: dict, risk_level: str | None, lang: str = "id", use_ai: bool = True) -> dict:
     """Rule-based recommendation, optionally personalised by Claude. child_ctx: {age_months, sex, name, haz, whz, symptoms}."""
     age = child_ctx["age_months"]

@@ -118,3 +118,23 @@ urgency and actions). Files: `growth.py`, `who_lms.json`, `models.py`, `database
 60 for both sexes, the published -2/+2 SD lines at birth, empty field, out of range, no effect on the model or
 triage). Also on the child profile the staff z-score tiles now use the Indonesian decimal comma, like the rest of the
 screen. Backend: 505 passed; browser suites 48/48, 83/83, 37/37 on a fresh demo database.
+
+## Step 9. Ready for a first-time visitor: demo tour and results in the reader's language
+
+**Demo tour.** The login screen has a new button, "First time here? A 15-minute tour of every feature" ("Baru pertama
+kali? Tur 15 menit semua fitur"). It opens a public page (`/tour`, no login needed) that lists what to try for each
+role (mother, Kader, health office, doctor), where to find it in the app and what you should see, with a "Log in as …"
+button for each demo account. It also notes that the data is demo data, that AI output is decision support, how to
+switch language, offline saving, and that recognising food in a photo is off on the free demo. The same content is in
+`docs/LECTURER_GUIDE.md`. Files: `tour.tsx` (new), `login.tsx`, `_layout.tsx`, `i18n.ts`.
+
+**Results follow the reader's language.** Before, an AI result, a notification or a weekly nutrition plan stayed in
+the language of the account that created it (the demo data is created in Indonesian), so a reader who switched the app
+to English still saw Indonesian reasons, advice, notifications and plans. Now each is stored in both languages when it
+is made, and the server returns the reader's language. The decisions are the same in both languages (same reason codes,
+urgency and actions; tested); the second-language nutrition plan is always the rule-based one (never a Claude call).
+The risk model, its inputs and thresholds, and the triage rules of Table 4.9 are unchanged. Files:
+`services/assessment.py`, `services/common.py`, `ai/nutrition.py`, `serializers.py`, `routers/children.py`,
+`routers/cases.py`, `routers/dashboard.py`, `routers/governance.py`, `routers/nutrition.py`; test
+`test_language_of_results.py` (new, 3 tests). An English sweep of every screen for all four roles finds no Indonesian
+text. Backend: 510 passed.

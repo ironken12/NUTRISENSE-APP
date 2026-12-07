@@ -384,6 +384,13 @@ def run_assessment(db: Session, child: Child, actor: User, lang: str = "id", mea
     two_t = ctx["facts"]["weight_not_gaining"] or 0
     tri = triage(pred.risk_level, ctx["danger_signs"], ctx["recent_symptoms"], tri_z, ctx["trend"], ctx["age_now"], ctx["intake"], lang,
                  weight_not_gaining=two_t)
+    # The same reasons and advice in the other app language, so a viewer who reads English (or Indonesian) sees the result
+    # in their own language, whoever ran the assessment (serializers.assessment picks one).
+    other = "en" if lang == "id" else "id"
+    intake_other = build_context(db, child, other)["intake"]
+    tri_other = triage(pred.risk_level, ctx["danger_signs"], ctx["recent_symptoms"], tri_z, ctx["trend"], ctx["age_now"],
+                       intake_other, other, weight_not_gaining=two_t)
+    tri = {**tri, "lang": lang, "i18n": {other: {"reasons": reasons(ctx, other, pred), "triage": tri_other}}}
 
     assessment = RiskAssessment(
         child_id=child.id,
@@ -407,11 +414,10 @@ def run_assessment(db: Session, child: Child, actor: User, lang: str = "id", mea
     db.add(assessment)
     db.flush()
 
-    reco = nutrition.recommend(
-        {"age_months": ctx["age_now"], "sex": child.sex, "name": child.name, "haz": z["haz"], "whz": z["whz"],
-         "symptoms": ctx["recent_symptoms"]},
-        ctx["intake"], pred.risk_level, lang, use_ai=use_ai,
-    )
+    reco_ctx = {"age_months": ctx["age_now"], "sex": child.sex, "name": child.name, "haz": z["haz"], "whz": z["whz"],
+                "symptoms": ctx["recent_symptoms"]}
+    reco = nutrition.recommend(reco_ctx, ctx["intake"], pred.risk_level, lang, use_ai=use_ai)
+    reco = nutrition.with_other_language(reco, reco_ctx, intake_other, pred.risk_level, lang)
     db.add(NutritionRecommendation(child_id=child.id, assessment_id=assessment.id, content=reco, generated_by=reco["generated_by"]))
 
     case = None
