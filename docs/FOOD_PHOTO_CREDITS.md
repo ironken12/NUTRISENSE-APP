@@ -1,9 +1,9 @@
 # Food photo credits
 
-NutriScan and the recipe cards show an **example photo** for most dishes. Each is a photo of a similar dish from
+NutriScan and the recipe cards show an **example photo** for every dish. Each is a photo of a similar dish from
 [Wikimedia Commons](https://commons.wikimedia.org), not a photo of the app's exact recipe, used under the free licence
 named below. The photos were cropped to 4:3 and resized (800 x 600 px); no other changes were made. The app shows the
-author and licence under each photo on the recipe page. Dishes not listed here show food emojis instead.
+author and licence under each photo on the recipe page.
 
 | Dish (recipe key) | Photo | Author | Licence |
 |---|---|---|---|
@@ -12,12 +12,15 @@ author and licence under each photo on the recipe page. Dishes not listed here s
 | `bubur_jagung_kelor` | [Gritsonly.jpg](https://commons.wikimedia.org/wiki/File:Gritsonly.jpg) | Ernesto Andrade | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
 | `bubur_kacang_hijau` | [Bubur kacang Hijau.jpg](https://commons.wikimedia.org/wiki/File:Bubur_kacang_Hijau.jpg) | Irhanz | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | `bubur_labu_kacang_hijau` | [Hobak-juk 3.jpg](https://commons.wikimedia.org/wiki/File:Hobak-juk_3.jpg) | Charles Haynes | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
+| `bubur_tahu_wortel` | [Lugawjf166.JPG](https://commons.wikimedia.org/wiki/File:Lugawjf166.JPG) | Ramon FVelasquez | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | `bubur_tempe_bayam` | [Bubur Khas Manado (Tinutuan).jpg](https://commons.wikimedia.org/wiki/File:Bubur_Khas_Manado_(Tinutuan).jpg) | Supardisahabu | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `bubur_teri_kelor` | [Tinutuan bubur Manado.JPG](https://commons.wikimedia.org/wiki/File:Tinutuan_bubur_Manado.JPG) | Midori | [CC BY-SA 3.0](http://creativecommons.org/licenses/by-sa/3.0/) |
 | `catemak_jagung` | [Jagung Bose.jpg](https://commons.wikimedia.org/wiki/File:Jagung_Bose.jpg) | Blogger Eksis | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | `jagung_bose_ikan` | [JAGUNG BOSE.jpg](https://commons.wikimedia.org/wiki/File:JAGUNG_BOSE.jpg) | REPUBLIKA | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | `nasi_jagung_telur` | [Nasi Jagung 01.jpg](https://commons.wikimedia.org/wiki/File:Nasi_Jagung_01.jpg) | Sabil Khoer Al Munawar | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | `nasi_kelor_telur` | [Nasi Pecel.jpg](https://commons.wikimedia.org/wiki/File:Nasi_Pecel.jpg) | Herryz | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | `nasi_tim_hati` | [Nasi tim ayam.JPG](https://commons.wikimedia.org/wiki/File:Nasi_tim_ayam.JPG) | Midori | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
+| `pepaya_lumat` | [Papaya cut half.jpg](https://commons.wikimedia.org/wiki/File:Papaya_cut_half.jpg) | Maksym Kozlenko | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | `perkedel_tahu_kukus` | [Frikadel Tahu.jpg](https://commons.wikimedia.org/wiki/File:Frikadel_Tahu.jpg) | Pudding4brains at Dutch Wikipedia | Public domain |
 | `pisang_kerok` | [Mashed banana in a bowl (15279725312).jpg](https://commons.wikimedia.org/wiki/File:Mashed_banana_in_a_bowl_(15279725312).jpg) | Personal Creations | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
 | `puree_ubi` | [Пире од сладок компир.jpg](https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B8%D1%80%D0%B5_%D0%BE%D0%B4_%D1%81%D0%BB%D0%B0%D0%B4%D0%BE%D0%BA_%D0%BA%D0%BE%D0%BC%D0%BF%D0%B8%D1%80.jpg) | Deodora333 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |

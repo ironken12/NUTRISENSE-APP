@@ -142,15 +142,15 @@ text. Backend: 510 passed; browser suites 48/48, 83/83, 37/37 on a fresh demo da
 ## Step 10. Example food photos in NutriScan and the recipes
 
 NutriScan's best dish, its other dishes, the recipe page and the local recipes list now show a photo of the dish,
-where before they showed only food emojis. 25 of the 28 recipes have one; the other 3 (`bubur_tahu_wortel`,
-`pepaya_lumat`, `bubur_teri_kelor`) keep their emojis because no suitable free photo was found.
+where before they showed only food emojis. All 28 recipes have one (25 in the first commit, the last 3,
+`bubur_tahu_wortel`, `pepaya_lumat` and `bubur_teri_kelor`, in a follow-up after a wider search).
 
 The photos are **example photos of similar dishes** from Wikimedia Commons, not photos of the app's exact recipes,
 and are used under free licences (CC0, public domain, CC BY, CC BY-SA). They were cropped to 4:3 and resized to
 800 x 600 px; nothing else was changed. The recipe page shows "Contoh foto / Example photo", the author and the licence
 under each photo, and every photo is listed with a link to its source page in `docs/FOOD_PHOTO_CREDITS.md`. The photos
-ship inside the app (about 2 MB in total), so they also show offline. No AI image generation was used.
+ship inside the app (about 2.2 MB in total), so they also show offline. No AI image generation was used.
 
 Recipe choice, nutrients, prices and the NutriScan rules are unchanged; this is a display change only. Files:
-`components/FoodPhoto.tsx` (new), `lib/foodPhotos.ts` (new), `assets/food/*.jpg` (new, 25), `components/Cook.tsx`,
+`components/FoodPhoto.tsx` (new), `lib/foodPhotos.ts` (new), `assets/food/*.jpg` (new, 28), `components/Cook.tsx`,
 `components/Recipes.tsx`, `lib/i18n.ts`; `docs/FOOD_PHOTO_CREDITS.md` (new). Browser suites 48/48, 83/83, 37/37.
