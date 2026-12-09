@@ -3,7 +3,9 @@
 **Open the app:** <https://nutrisense-app-kennethkurniawan12-4193.vercel.app>
 
 It runs in any browser, on a phone or a computer. Nothing to install. The first visit after a quiet period can take
-a few seconds while the server wakes up.
+a few seconds while the server wakes up. On a computer, the mother and Kader accounts open inside a phone frame in the
+middle of the screen, as they look on a phone; the health office and doctor accounts use the full width of the screen
+like a website. No need to resize the browser window.
 
 ## Getting started
 

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Linking, Modal, Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { api, errorText, NetworkError } from '../lib/api';
@@ -11,6 +11,7 @@ import { getJSON, setJSON } from '../lib/storage';
 import type { AncExam, FacilityLink, Pregnancy } from '../lib/types';
 import { colors, radius, statusColor, StatusKey, tones } from '../theme';
 import { AudioButton } from './AudioButton';
+import { SheetModal } from './SheetModal';
 import { Text } from './Text';
 import { Bubble, Button, Card, ErrorBox, IconChip, MoreLink, Row, StatusPill } from './ui';
 import { Icon } from './Icon';
@@ -40,7 +41,7 @@ export function LinkCodeSheet({ code, facility, visible, onClose }: { code: stri
   const { t, lang } = useAuth();
   const spelled = code.replace('-', '').split('').join(', ');
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <SheetModal visible={visible} onClose={onClose}>
       <ScrollView style={{ flex: 1, backgroundColor: '#fff' }} contentContainerStyle={{ padding: 20, paddingTop: 48, alignItems: 'center', gap: 14 }}>
         <Row style={{ alignSelf: 'stretch', justifyContent: 'space-between' }}>
           <Text style={{ fontSize: 21, fontWeight: '900', flex: 1 }}>{t('flSheetTitle')}</Text>
@@ -61,7 +62,7 @@ export function LinkCodeSheet({ code, facility, visible, onClose }: { code: stri
           <Text style={{ color: statusColor.info.fg, lineHeight: 21 }}>{t('flSheetHelp')}</Text>
         </Card>
       </ScrollView>
-    </Modal>
+    </SheetModal>
   );
 }
 

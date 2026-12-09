@@ -11,6 +11,7 @@ import React, { useEffect } from "react";
 import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { DeviceFrame } from "../components/DeviceFrame";
 import { Mascot } from "../components/Mascot";
 import { AuthProvider, useAuth } from "../lib/auth";
 import { PrefsProvider } from "../lib/prefs";
@@ -170,9 +171,11 @@ export default function RootLayout() {
           <SyncProvider>
             <StatusBar style="dark" />
             {/* Study mode counts every touch as a tap for the task being timed; it never takes the touch. */}
-            <View style={{ flex: 1 }} onStartShouldSetResponderCapture={() => { studyTap(); return false; }}>
-              <RootStack />
-            </View>
+            <DeviceFrame>
+              <View style={{ flex: 1 }} onStartShouldSetResponderCapture={() => { studyTap(); return false; }}>
+                <RootStack />
+              </View>
+            </DeviceFrame>
           </SyncProvider>
         </AuthProvider>
       </PrefsProvider>

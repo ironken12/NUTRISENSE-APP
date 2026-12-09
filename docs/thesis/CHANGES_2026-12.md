@@ -193,3 +193,17 @@ Wikimedia photos. AI pictures show what a dish can look like; they are not photo
 Files: `backend/app/ai/recipes.py`, `backend/tests/test_ai.py` (new test: every recipe has a picture),
 `mobile/assets/food/*.jpg` (12 new, 6 replaced), `mobile/src/lib/foodPhotos.ts`, `mobile/src/components/FoodPhoto.tsx`,
 `mobile/src/lib/i18n.ts`, `docs/FOOD_PHOTO_CREDITS.md`, `docs/LECTURER_GUIDE.md`.
+
+## Step 12. Phone frame on a computer for mothers and Kader
+
+On a computer browser (window at least 700 px wide), the app of a **mother or Kader** account now opens inside a
+phone-shaped frame (390 x 844 px, smaller on short screens) in the middle of the screen, so it looks as it does on
+their phone without making the browser window smaller. **Health office, doctor and admin** accounts keep the
+full-width website layout for the dashboard, cases and logistics. The login, sign-up and tour pages are unchanged
+(before login the role is not known). On a phone, in a narrow window and in the native app nothing changes. The
+frame switches on at login and off at logout without reloading the app or losing the screen it is on.
+
+The full-screen QR code sheet that a mother shows the midwife now opens inside the frame on the web (before, it
+covered the whole browser window); Escape closes it. This is a display change only: no screen, rule or data changed.
+Files: `components/DeviceFrame.tsx` (new), `components/SheetModal.tsx` and `SheetModal.web.tsx` (new),
+`types/react-dom.d.ts` (new), `app/_layout.tsx`, `components/FacilityLink.tsx`; `docs/LECTURER_GUIDE.md`.
