@@ -154,3 +154,42 @@ ship inside the app (about 2.2 MB in total), so they also show offline. No AI im
 Recipe choice, nutrients, prices and the NutriScan rules are unchanged; this is a display change only. Files:
 `components/FoodPhoto.tsx` (new), `lib/foodPhotos.ts` (new), `assets/food/*.jpg` (new, 28), `components/Cook.tsx`,
 `components/Recipes.tsx`, `lib/i18n.ts`; `docs/FOOD_PHOTO_CREDITS.md` (new). Browser suites 48/48, 83/83, 37/37.
+
+## Step 11. Twelve more easy recipes and AI dish pictures
+
+**Twelve more easy, nutritious recipes (40 in all, was 28).** Each uses only everyday foods already in the app's food
+list (with TKPI nutrient values and NTT prices), takes at most 20 minutes and 3 steps, and adds no salt or sugar for
+babies under 12 months, the same rules as before (tested). They give more choice for babies from 6 months and for
+family meals:
+
+| Recipe | From age | Minutes | Main foods |
+|---|---|---|---|
+| Mangga lumat (mashed mango) | 6 months | 3 | mango |
+| Puree labu kuning (pumpkin puree) | 6 months | 15 | pumpkin, breast milk |
+| Pisang kepok kukus (steamed plantain) | 8 months | 10 | banana |
+| Bubur ikan wortel (fish and carrot porridge) | 8 months | 20 | rice, fish, carrot |
+| Telur tim wortel (steamed egg with carrot) | 8 months | 15 | egg, carrot |
+| Sayur bening bayam jagung (clear spinach and corn soup) | 9 months | 10 | spinach, corn, rice |
+| Orak-arik tempe wortel (crumbled tempeh with carrot) | 12 months | 15 | tempeh, carrot, rice |
+| Sup ayam sayur (chicken and vegetable soup) | 12 months | 20 | chicken, vegetables, carrot, rice |
+| Ikan kuah asam (fish in sour broth) | 12 months | 20 | fish, rice |
+| Perkedel jagung wortel (corn and carrot fritters) | 12 months | 20 | corn, egg, carrot |
+| Rumpu rampe (NTT stir-fried greens) | 12 months | 15 | cassava leaves, moringa, rice |
+| Susu pisang (banana milk) | 12 months | 5 | milk, banana |
+
+NutriScan and the menu suggester pick from all 40 with the same ranking (nutrients the child needs, what the family
+has at home, price); the ranking itself is unchanged. The thesis text that says "28 recipes" (Table B.10 and the
+"Few dishes typical of NTT" row) should now say 40.
+
+**Every recipe has a picture.** The 12 new recipes have example photos from Wikimedia Commons under free licences, as
+in Step 10 (34 Wikimedia photos in all). Six dishes now show a **realistic AI-generated picture** of the dish instead
+of a photo of a similar dish: `puree_ubi`, `pisang_kerok`, `pepaya_lumat`, `bubur_jagung_kelor`, `bubur_tempe_bayam`
+and `telur_orak_bayam`. They were made with Canva's AI image generator from a short description of each dish (a small
+home-cooked portion in Nusa Tenggara Timur) and are labelled "Gambar AI / AI image" in the app. More AI pictures were
+planned, but the AI image quota of the tools available (Canva, Figma) ran out; the remaining dishes keep their
+Wikimedia photos. AI pictures show what a dish can look like; they are not photos of real food. All 40 are listed in
+`docs/FOOD_PHOTO_CREDITS.md`. Pictures in the app: about 3 MB.
+
+Files: `backend/app/ai/recipes.py`, `backend/tests/test_ai.py` (new test: every recipe has a picture),
+`mobile/assets/food/*.jpg` (12 new, 6 replaced), `mobile/src/lib/foodPhotos.ts`, `mobile/src/components/FoodPhoto.tsx`,
+`mobile/src/lib/i18n.ts`, `docs/FOOD_PHOTO_CREDITS.md`, `docs/LECTURER_GUIDE.md`.

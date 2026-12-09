@@ -235,6 +235,23 @@ def test_ntt_recipes_are_quick_and_safe_for_babies():
             assert "garam" not in text and "gula" not in text, r["key"]
 
 
+def test_every_recipe_has_a_picture():
+    """Each recipe has a unique key and a dish picture shipped with the app (NutriScan and the recipe list show it)."""
+    from pathlib import Path
+
+    from app.ai.recipes import RECIPES
+
+    keys = [r["key"] for r in RECIPES]
+    assert len(keys) == len(set(keys)) and len(keys) >= 40
+    mobile = Path(__file__).resolve().parents[2] / "mobile"
+    if not mobile.exists():
+        pytest.skip("app sources not present")
+    listed = (mobile / "src/lib/foodPhotos.ts").read_text(encoding="utf-8")
+    for k in keys:
+        assert (mobile / "assets/food" / f"{k}.jpg").exists(), k
+        assert f"assets/food/{k}.jpg" in listed, k
+
+
 def test_food_package_only_for_a_growth_problem():
     """A "medium" from the background risk model alone (normal growth) gets the Kader visit, not a food package."""
     normal = {"haz": -0.5, "waz": 0.0, "whz": 0.2}
