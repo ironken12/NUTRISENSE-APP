@@ -57,5 +57,51 @@ export function zWords(z: number | null | undefined, lang: Lang, kind: 'height' 
   return { key: 'ok', text: L ? 'Sesuai usia' : 'On track for age' };
 }
 
+/**
+ * The plain answer to "is my child stunted, or at risk of it?", from the WHO height-for-age z-score (HAZ):
+ * below -3 is severe stunting (sangat pendek), below -2 is stunting (pendek), -2 to -1 is close to the line.
+ * A normal height still counts as "at risk" when height gain is slowing or the model puts the child at high risk.
+ * It is a screening result, not a diagnosis: a health worker confirms it.
+ */
+export function stuntingVerdict(
+  haz: number | null | undefined,
+  lang: Lang,
+  opts: { trend?: string | null; risk?: 'low' | 'medium' | 'high' | null } = {},
+): { key: StatusKey; title: string; text: string } | null {
+  const L = lang === 'id';
+  if (haz === null || haz === undefined || Number.isNaN(haz)) return null;
+  if (haz < -3)
+    return {
+      key: 'urgent',
+      title: L ? 'Stunting berat (sangat pendek)' : 'Severe stunting (very short)',
+      text: L ? 'Tinggi anak jauh di bawah batas WHO untuk umurnya. Bawa ke Puskesmas agar petugas memastikan.' : "Your child's height is far below the WHO line for this age. Take your child to the Puskesmas so a health worker can confirm it.",
+    };
+  if (haz < -2)
+    return {
+      key: 'action',
+      title: L ? 'Stunting (pendek)' : 'Stunting (short for age)',
+      text: L ? 'Tinggi anak di bawah batas WHO untuk umurnya. Petugas kesehatan perlu memastikan.' : "Your child's height is below the WHO line for this age. A health worker needs to confirm it.",
+    };
+  if (haz < -1)
+    return {
+      key: 'monitor',
+      title: L ? 'Berisiko stunting' : 'At risk of stunting',
+      text: L ? 'Tinggi anak masih normal, tetapi sudah dekat batas stunting.' : "Your child's height is still normal, but close to the stunting line.",
+    };
+  if (opts.trend === 'projected_stunting' || opts.risk === 'high')
+    return {
+      key: 'monitor',
+      title: L ? 'Berisiko stunting' : 'At risk of stunting',
+      text: opts.trend === 'projected_stunting'
+        ? L ? 'Tinggi anak normal sekarang, tetapi pertambahan tingginya melambat.' : "Your child's height is normal now, but height gain is slowing."
+        : L ? 'Tinggi anak normal sekarang, tetapi ada faktor lain yang menaikkan risiko.' : "Your child's height is normal now, but other factors raise the risk.",
+    };
+  return {
+    key: 'ok',
+    title: L ? 'Tidak stunting' : 'Not stunted',
+    text: L ? 'Tinggi anak sesuai untuk umurnya.' : "Your child's height is right for this age.",
+  };
+}
+
 /** Case priority as a semantic status: the same colours as risk levels (high red, medium orange, low green). */
 export const PRIORITY_STATUS: Record<CaseItem['priority'], StatusKey> = { emergency: 'urgent', high: 'urgent', medium: 'action', low: 'ok' };

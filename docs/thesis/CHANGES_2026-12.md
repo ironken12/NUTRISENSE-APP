@@ -207,3 +207,32 @@ The full-screen QR code sheet that a mother shows the midwife now opens inside t
 covered the whole browser window); Escape closes it. This is a display change only: no screen, rule or data changed.
 Files: `components/DeviceFrame.tsx` (new), `components/SheetModal.tsx` and `SheetModal.web.tsx` (new),
 `types/react-dom.d.ts` (new), `app/_layout.tsx`, `components/FacilityLink.tsx`; `docs/LECTURER_GUIDE.md`.
+
+## Step 13. A clear "Is my child stunted?" answer after each measurement
+
+After a mother (or Kader) enters the child's height and weight, the result screen now opens with a **stunting check
+card** that answers the question directly. Before, the result only said "Growth needs attention · Height below the
+normal range" and never used the word stunting. The card is also shown on the child's profile, under the latest
+assessment, for every role.
+
+The answer comes from the WHO height-for-age z-score (HAZ) that the app already computes from the measurement:
+
+| HAZ | Answer shown | Colour |
+|---|---|---|
+| below -3 | Stunting berat (sangat pendek) / Severe stunting | red |
+| -3 to below -2 | Stunting (pendek) / Stunting (short for age) | orange |
+| -2 to below -1 | Berisiko stunting / At risk of stunting (height close to the line) | yellow |
+| -1 or above, but height gain is slowing (trend `projected_stunting`) or the model's risk is high | Berisiko stunting / At risk of stunting | yellow |
+| -1 or above otherwise | Tidak stunting / Not stunted | green |
+
+The -2 and -3 cut-offs are the WHO and Kemenkes definitions (pendek, sangat pendek). The -1 "at risk" band is the
+app's existing "a little below average" band, not an official category. Under the answer is a coloured scale with a
+marker at the child's HAZ, the score itself and the line "stunting is below -2". The wording asks a health worker to
+confirm the result, and the "this is not a medical diagnosis" note stays on the screen. No rule, model or data
+changed: the card only puts the existing z-score into words.
+
+Checked on a local build at phone size with Adel (1 year 8 months) at 71, 75, 79.5 and 84 cm: the card showed severe
+stunting (HAZ -3.9), stunting (-2.5), at risk (-1.1) and not stunted (+0.4), with no page errors; the Kader view shows
+the same card with the question "Is this child stunted?".
+Files: `mobile/src/lib/status.ts` (`stuntingVerdict`), `mobile/src/components/AssessmentView.tsx` (`StuntingCheck`),
+`mobile/src/lib/i18n.ts`.

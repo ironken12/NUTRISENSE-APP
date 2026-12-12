@@ -33,7 +33,7 @@ Kader, the health office and the doctor, and their answers come back to her phon
 | Where | What you see |
 |---|---|
 | Home → Budi (at the top) → tap his card | His growth status in plain words, the WHO growth chart and what to do next. **Analysis details** shows the AI stunting risk and its reasons. |
-| Home → Record growth (4 steps) | Enter a weight and height and the result is explained in plain words. Impossible numbers are blocked. |
+| Home → Record growth (4 steps) | Enter a weight and height. The result opens with **"Apakah anak saya stunting?"**: not stunted, at risk, stunting or severe stunting, from the WHO height-for-age score, with a coloured scale (try 75 cm for Adel to see "Stunting (pendek)"). Impossible numbers are blocked. |
 | Home → Check symptoms | Tap **Convulsions**: an urgent red alert with buttons for the Puskesmas, 119 and the Kader. Type "no fever, just a cold" and the advice stays calm. |
 | Scan (middle tab) → No photo | Pick egg, spinach and rice. You get the best dish for Budi's age, the recipe and a shopping list with prices, and you can log it as a meal. |
 | Nuri tab | Tap a suggested question for a short answer. A question that mentions a danger sign is answered with "go to the Puskesmas now". |

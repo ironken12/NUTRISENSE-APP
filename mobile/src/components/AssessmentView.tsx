@@ -5,7 +5,7 @@ import { Linking, View } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { fmtNum, formatDate } from '../lib/fun';
 import { featureLabel } from '../lib/i18n';
-import { motherStatus, txt, zWords } from '../lib/status';
+import { motherStatus, stuntingVerdict, txt, zWords } from '../lib/status';
 import type { Assessment, Facility, Lang } from '../lib/types';
 import { colors, statusColor, StatusKey } from '../theme';
 import { AudioButton } from './AudioButton';
@@ -49,6 +49,46 @@ function FactorRow({ name, value, status }: { name: string; value: string; statu
       <Text style={{ flex: 1, fontWeight: '700' }}>{name}</Text>
       <StatusPill status={status} label={value} />
     </Row>
+  );
+}
+
+/**
+ * "Is my child stunted?": one clear answer from the height just entered, with where the child sits on the
+ * WHO height-for-age scale. Shown first, for mothers and staff alike.
+ */
+export function StuntingCheck({ a }: { a: Assessment }) {
+  const { t, lang, user } = useAuth();
+  const f = a.features as Record<string, number | null>;
+  const haz = f.haz;
+  const v = stuntingVerdict(haz, lang, { trend: a.trend?.status, risk: a.model_risk_level ?? a.risk_level });
+  if (!v || haz == null) return null;
+  // Scale from -4 to +2: the marker shows where the child is; the bands are the WHO cut-offs.
+  const lo = -4, hi = 2;
+  const pos = ((Math.max(lo, Math.min(hi, haz)) - lo) / (hi - lo)) * 100;
+  const band = (from: number, to: number, c: string) => (
+    <View style={{ position: 'absolute', left: `${((from - lo) / (hi - lo)) * 100}%`, width: `${((to - from) / (hi - lo)) * 100}%`, top: 0, bottom: 0, backgroundColor: c }} />
+  );
+  return (
+    <Card tint={statusColor[v.key].bg} style={{ borderColor: statusColor[v.key].mark, borderWidth: 1.5 }}>
+      <Text style={{ fontWeight: '800', color: colors.muted, fontSize: 13 }}>📏 {t(user?.role === 'caregiver' ? 'stuntCheckQ' : 'stuntCheckQStaff')}</Text>
+      <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '900', color: statusColor[v.key].fg, marginTop: 4 }}>{v.title}</Text>
+      <Text style={{ marginTop: 4 }}>{v.text}</Text>
+      <View accessibilityLabel={`${t('stuntScale')} ${fmtZ(haz, lang)}`} style={{ marginTop: 12, height: 12, borderRadius: 6, overflow: 'hidden', backgroundColor: statusColor.ok.mark }}>
+        {band(-4, -3, statusColor.urgent.mark)}
+        {band(-3, -2, statusColor.action.mark)}
+        {band(-2, -1, statusColor.monitor.mark)}
+      </View>
+      <View style={{ height: 14 }}>
+        <View style={{ position: 'absolute', left: `${pos}%`, marginLeft: -7, top: -2, width: 0, height: 0, borderLeftWidth: 7, borderRightWidth: 7, borderBottomWidth: 10, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: colors.text }} />
+      </View>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 11, color: colors.muted }}>{t('stuntScaleShort')}</Text>
+        <Text style={{ fontSize: 11, color: colors.muted }}>{t('stuntScaleNormal')}</Text>
+      </Row>
+      <Text style={{ fontSize: 12, color: colors.muted, marginTop: 6 }}>
+        {t('stuntScale')} {fmtZ(haz, lang)} · {t('stuntLine')}
+      </Text>
+    </Card>
   );
 }
 
@@ -104,6 +144,7 @@ function MotherResult({ a, compact, hideEmergency, facility, kaderPhone, explain
     <>
       {/* One red warning per screen: skip it when the screen already shows its own (e.g. symptom checker with a call button). */}
       {emergency && !hideEmergency && <Escalation facility={facility} phone={kaderPhone} />}
+      {!compact && <StuntingCheck a={a} />}
 
       <Card>
         <SourceTag kind="ai" />
@@ -203,6 +244,7 @@ function StaffResult({ a, compact, hideEmergency, explain }: Props) {
           <Text style={{ marginTop: 6 }}>{a.triage.actions[0]?.text}</Text>
         </Card>
       )}
+      {!compact && <StuntingCheck a={a} />}
       <Card>
         <SourceTag kind="ai" />
         <Row style={{ justifyContent: 'space-between' }}>
