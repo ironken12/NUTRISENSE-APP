@@ -4,7 +4,7 @@
 |---|---|
 | **Source of truth** | [`backend/app/models.py`](../backend/app/models.py) (SQLAlchemy 2), at commit `90d64d9` |
 | **Database** | SQLite for demos and tests, PostgreSQL in production. Columns added after the first release are created on start-up by `database.py` (`_ADDED_COLUMNS`). |
-| **Size** | 30 tables in 7 areas |
+| **Size** | 31 tables in 7 areas |
 | **Related** | [PRD](PRD.md) (requirement IDs such as `MAT-07` are used below) · [Facility integration](FACILITY_INTEGRATION.md) |
 
 The overview is generated from the models by [`backend/scripts/erd_dot.py`](../backend/scripts/erd_dot.py) (Graphviz), so
@@ -22,7 +22,7 @@ How to read the diagrams:
 
 ## 1. Overview
 
-![NutriSense ERD: 30 tables in 7 areas, crow's-foot notation](images/erd.png)
+![NutriSense ERD: 31 tables in 7 areas, crow's-foot notation](images/erd.png)
 
 Each box lists the table's keys: `PK` primary key, `FK` foreign key (with the table it points to), `UK` unique, `UK*` part
 of a unique pair, and `?` for a column that may be empty. The other columns are counted at the bottom of each box and
@@ -108,6 +108,10 @@ erDiagram
     bool sanitation_access
     bool exclusive_breastfeeding "nullable"
     float birth_gestational_weeks "nullable; under 37 = premature"
+    bool facility_sync "mother's consent to receive vaccines"
+    string link_code "nullable; NS-XXXXXX"
+    int linked_facility_id FK "health_facilities, nullable"
+    datetime last_sync_at "nullable"
     datetime created_at
   }
   growth_measurements {
@@ -171,6 +175,7 @@ erDiagram
     string item_key "imm_2, vita_12, worm_18 ..."
     date given_at
     int recorded_by_id FK "users, nullable"
+    int facility_id FK "health_facilities, nullable; set when the Puskesmas sent it"
   }
   breastfeeding_logs {
     int id PK
@@ -365,14 +370,18 @@ erDiagram
 
 ---
 
-## 6. Check-ups from the health facility (HL7 FHIR R4)
+## 6. Check-ups and vaccines from the health facility (HL7 FHIR R4)
 
 ```mermaid
 erDiagram
   health_facilities |o--o{ pregnancies : "linked_facility_id"
   health_facilities ||--o{ anc_exams : "facility_id"
   pregnancies ||--o{ anc_exams : "pregnancy_id"
-  pregnancies ||--o{ facility_link_codes : "pregnancy_id"
+  pregnancies |o--o{ facility_link_codes : "pregnancy_id"
+  children |o--o{ facility_link_codes : "child_id"
+  health_facilities |o--o{ children : "linked_facility_id"
+  health_facilities ||--o{ child_immunizations : "facility_id"
+  children ||--o{ child_immunizations : "child_id"
   health_facilities {
     int id PK
     string name
@@ -386,7 +395,8 @@ erDiagram
   facility_link_codes {
     int id PK
     string code UK "NS-XXXXXX, never reused"
-    int pregnancy_id FK
+    int pregnancy_id FK "nullable; one of pregnancy_id, child_id"
+    int child_id FK "nullable"
     datetime issued_at
     datetime revoked_at "nullable"
   }
@@ -413,13 +423,25 @@ erDiagram
     text notes "ENCRYPTED, nullable"
     datetime received_at
   }
+  child_immunizations {
+    int id PK
+    int child_id FK
+    int facility_id FK "UK with external_id"
+    string external_id "facility Immunization id"
+    string vaccine "dpt-hb-hib-1, bcg ..."
+    string item_key "imm_2 ...; the Buku KIA visit"
+    date given_at
+    string performer "nullable"
+    datetime received_at
+  }
 ```
 
 | Table | What one row is | Rules |
 |---|---|---|
 | `health_facilities` | A Puskesmas, hospital or midwife practice whose system sends check-ups | Only the SHA-256 hash of its API key is stored (FAC-02) |
-| `facility_link_codes` | Every link code ever issued | `code` is unique and never reissued, so a code a facility still holds after the mother revoked it cannot reach another mother (FAC-03) |
+| `facility_link_codes` | Every link code ever issued, for a pregnancy or a child | `code` is unique and never reissued, so a code a facility still holds after the mother revoked it cannot reach another mother (FAC-03). A pregnancy code cannot fill a child's Buku KIA, nor the other way round |
 | `anc_exams` | One check-up received from a facility | Unique on (`facility_id`, `external_id`): a resend updates the row, never duplicates it (FAC-03) |
+| `child_immunizations` | One vaccine dose received from a facility (FHIR Immunization) | Unique on (`facility_id`, `external_id`). A Buku KIA visit (`kia_records`) is marked done only when every vaccine of that visit has arrived, on the date of the last dose. A dose sent as `entered-in-error` is removed and the visit opens again |
 
 ---
 

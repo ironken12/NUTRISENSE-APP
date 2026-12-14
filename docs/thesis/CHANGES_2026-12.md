@@ -255,8 +255,7 @@ Now:
   as "Ya, sudah bisa"; she then changes only the ones the child cannot do yet. A note says the Kader can fill it in
   with her at the posyandu.
 
-Not done: immunisations are not yet received automatically from the Puskesmas or SATUSEHAT (FHIR `Immunization`).
-The facility link already receives antenatal visits this way, so it is the natural next step.
+Immunisations received automatically from the Puskesmas were added next, in Step 15.
 
 API: `POST /api/children/{id}/kia/bulk` with `{"item_keys": [...]}`; the KIA schedule rows gain `recorded_by`
 (`{id, name, role}` or null). New backend test `test_kia_filled_by_kader_and_marked_in_one_tap`.
@@ -266,3 +265,51 @@ Files: `backend/app/routers/child_care.py`, `backend/app/schemas.py`, `backend/a
 
 The guided tour (separate repository) got the same one-tap KIA and milestone buttons, and its triage, growth and
 pregnancy screens now explain z-scores, LiLA, Hb, blood pressure, 1T/2T and K1–K6 in plain words for parents.
+
+## Step 15. Vaccines come in automatically from the Puskesmas (HL7 FHIR R4 `Immunization`)
+
+Before, every vaccine in the digital Buku KIA had to be ticked by the mother or the Kader, even though the
+Puskesmas had already recorded it. Now the Puskesmas system can send them, in the same way the antenatal check-ups
+already arrive (see docs/FACILITY_INTEGRATION.md):
+
+- **Mother's consent, one code per child.** On the child's Buku KIA page, the card "Vaksin langsung dari Puskesmas"
+  explains it and asks for consent ("Ya, sambungkan"). She then gets a code for that child (`NS-XXXXXX`, with a QR)
+  to show once at the immunisation desk. "Matikan" switches it off; the code stops working at once and the vaccines
+  already received stay. Consent is recorded (`facility_sync_kia`) and audited. A child's code and a pregnancy code
+  cannot be swapped.
+- **The facility sends FHIR `Immunization`.** The same endpoint (`POST /api/integrations/fhir`, facility API key)
+  accepts a Bundle with the child's Patient and one or more Immunizations. Each dose is stored once per facility id
+  (a resend updates it), `entered-in-error` removes a dose, and an unknown vaccine, a date before birth or in the
+  future, a revoked code or a wrong kind of code is refused with a clear `OperationOutcome`. All or nothing.
+- **The Buku KIA fills itself.** A visit (for example 2 months: DPT-HB-Hib 1, Polio 2, PCV 1, RV 1) is ticked when all
+  its vaccines have arrived, on the date of the last dose. The row says "dari Puskesmas Baumata" with an "otomatis"
+  label and has no undo; while a visit is incomplete, the row lists the doses received and those still awaited. A
+  date entered by hand earlier is replaced by the Puskesmas date. The mother gets a notification.
+- **Kader and staff** see one line, "Vaksin dari Puskesmas masuk otomatis" with the facility and the last date, but
+  never the code.
+- **Demo.** Adel's vaccines in the demo data came from Puskesmas Baumata with code `NS-AD4K2M`. The Puskesmas portal
+  (doctor, officer) has a new "Imunisasi anak" mode: enter a child's code, pick the vaccines given and send; it
+  builds the same FHIR Bundle and runs the same checks.
+
+Checked: 5 new backend tests (`backend/tests/test_vaccine_sync.py`: consent and who sees the code; a partial then
+complete visit, a resend and a removal; refused messages (no key, unknown vaccine, date before birth, unknown code,
+pregnancy code, an id reused for another child, consent withdrawn); the portal; the vaccine codes). Full backend
+suite 517 passed. In a local browser: the mother turned it on for Budi and got a code and QR; the doctor sent PCV 3
+from the portal; the mother then saw the 12-month visit ticked "dari Puskesmas · otomatis"; the Kader saw the
+line without the code; no page errors.
+
+Not done: vitamin A, deworming and development checks are not received from the facility. The NutriSense vaccine
+codes are not yet mapped to the KFA codes SATUSEHAT uses.
+
+Data model: `child_immunizations` (new, 31 tables now); `children` gains `facility_sync`, `link_code`,
+`linked_facility_id`, `last_sync_at`; `facility_link_codes` gains `child_id` (and `pregnancy_id` becomes nullable);
+`kia_records` gains `facility_id`. The ERD (docs/ERD.md and its image) is updated.
+API: `GET`/`POST /api/children/{id}/link`; `POST /api/facility-portal/immunization`; `GET /api/facility-portal/vaccines`;
+KIA rows gain `from_facility` and `received`, and the schedule gains `sync`.
+Files: `backend/app/services/vaccine_sync.py` (new), `backend/app/models.py`, `backend/app/database.py`,
+`backend/app/routers/facility.py`, `backend/app/routers/child_care.py`, `backend/app/seed.py`,
+`backend/scripts/erd_dot.py`, `backend/tests/test_vaccine_sync.py` (new), `mobile/src/components/VaccineSync.tsx`
+(new), `mobile/src/components/FacilityLink.tsx`, `mobile/src/app/child/[id]/kia.tsx`,
+`mobile/src/app/facility-portal.tsx`, `mobile/src/lib/types.ts`, `mobile/src/lib/i18n.ts`,
+`docs/FACILITY_INTEGRATION.md` (section 12), `docs/ERD.md`, `docs/images/erd.svg`, `docs/images/erd.png`,
+`docs/USER_GUIDE.md`, `docs/LECTURER_GUIDE.md`, `README.md`.

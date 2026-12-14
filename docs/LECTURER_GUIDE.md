@@ -35,6 +35,7 @@ Kader, the health office and the doctor, and their answers come back to her phon
 | Home → Budi (at the top) → tap his card | His growth status in plain words, the WHO growth chart and what to do next. **Analysis details** shows the AI stunting risk and its reasons. |
 | Home → Record growth (4 steps) | Enter a weight and height. The result opens with **"Apakah anak saya stunting?"**: not stunted, at risk, stunting or severe stunting, from the WHO height-for-age score, with a coloured scale (try 75 cm for Adel to see "Stunting (pendek)"). Impossible numbers are blocked. |
 | Home → Check symptoms | Tap **Convulsions**: an urgent red alert with buttons for the Puskesmas, 119 and the Kader. Type "no fever, just a cold" and the advice stays calm. |
+| Adel's page → Buku KIA | Her vaccines came in by themselves from Puskesmas Baumata: each shows **"dari Puskesmas Baumata · otomatis"**, and the card **"Vaksin masuk otomatis"** shows her code `NS-AD4K2M`. |
 | Budi's page → Buku KIA | Vaccines already recorded show **"dicatat Kader Martha Lay"**. The missed ones can be marked together with **"Ya, tandai semua"** (each on its scheduled date). In **Perkembangan**, "Anak saya sudah bisa semua" answers the checklist in one tap. |
 | Scan (middle tab) → No photo | Pick egg, spinach and rice. You get the best dish for Budi's age, the recipe and a shopping list with prices, and you can log it as a meal. |
 | Nuri tab | Tap a suggested question for a short answer. A question that mentions a danger sign is answered with "go to the Puskesmas now". |
@@ -71,6 +72,7 @@ Kader, the health office and the doctor, and their answers come back to her phon
 | Cases tab → Budi | Check the AI result, write a clinical note and refer. Only a doctor or officer can lower a high-risk result. |
 | Logistics → Supply requests | Approve items that need a prescription. |
 | Home | Danger reports from pregnant mothers, with the follow-up on the pregnancy page. |
+| Profile → Portal Puskesmas (demo) → **Imunisasi anak** | Send a vaccine to a child's Buku KIA as the Puskesmas system would. First, as the mother, open Budi's Buku KIA and tap **"Ya, sambungkan"** to get his code. Then pick **PCV 3** and send: his missed 12-month visit is ticked "dari Puskesmas · otomatis" on the mother's phone. |
 
 ## Good to know
 

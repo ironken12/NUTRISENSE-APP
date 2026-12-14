@@ -33,16 +33,20 @@ _ADDED_COLUMNS = {
     "regions": {"puskesmas_name": "VARCHAR(160)", "puskesmas_phone": "VARCHAR(40)", "facility_km": "FLOAT", "posyandu_day": "INTEGER"},
     "supply_requests": {"pregnancy_id": "INTEGER"},
     "children": {"birth_gestational_weeks": "FLOAT", "father_height_cm": "FLOAT", "mother_age_at_birth": "FLOAT",
-                 "birth_order": "INTEGER", "household_under5": "INTEGER", "household_assets": "JSON"},
+                 "birth_order": "INTEGER", "household_under5": "INTEGER", "household_assets": "JSON",
+                 "facility_sync": "BOOLEAN DEFAULT FALSE", "link_code": "VARCHAR(12)", "linked_facility_id": "INTEGER",
+                 "last_sync_at": "TIMESTAMP WITH TIME ZONE"},
     "growth_measurements": {"measured_by": "VARCHAR(10)", "oedema": "BOOLEAN", "head_circumference_cm": "FLOAT"},
     "users": {"token_version": "INTEGER DEFAULT 0"},
     "pregnancy_danger_reports": {"client_uuid": "VARCHAR(64)", "contacted_at": "TIMESTAMP WITH TIME ZONE", "contacted_by_id": "INTEGER",
                                  "outcome": "VARCHAR(24)", "outcome_at": "TIMESTAMP WITH TIME ZONE", "outcome_by_id": "INTEGER"},
+    "kia_records": {"facility_id": "INTEGER"},
+    "facility_link_codes": {"child_id": "INTEGER"},
     "pregnancies": {"birth_info": "JSON", "facility_sync": "BOOLEAN DEFAULT FALSE", "link_code": "VARCHAR(12)",
                     "linked_facility_id": "INTEGER", "last_sync_at": "TIMESTAMP WITH TIME ZONE"},
 }
 # Columns that became optional: phone-only accounts have no email.
-_RELAXED_NOT_NULL = {"users": ["email"], "supply_requests": ["child_id"]}
+_RELAXED_NOT_NULL = {"users": ["email"], "supply_requests": ["child_id"], "facility_link_codes": ["pregnancy_id"]}
 # Indexes declared on existing columns later (create_all only indexes new tables). Names follow SQLAlchemy's ix_<table>_<column>.
 _ADDED_INDEXES = {"ix_users_phone": ("users", "phone"), "ix_cases_status": ("cases", "status"),
                   "ix_supply_requests_pickup_code": ("supply_requests", "pickup_code")}

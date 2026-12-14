@@ -7,7 +7,7 @@ An AI-driven health and logistics ecosystem for early stunting prevention in Ind
 | `backend/` | FastAPI + SQLAlchemy API, AI engine (WHO z-scores, thesis logistic-regression risk model, triage, nutrition, Claude integration), N.E.X.U.S. logistics simulation, SATUSEHAT/FHIR mapping |
 | `mobile/` | Expo (React Native) app for Android and iOS (also runs in a browser). One app, role-based screens for caregivers, Kaders, health officers and doctors |
 | `e2e/` | Browser test that walks through the app for every role ([how to run](e2e/README.md)) |
-| `docs/` | **[Lecturer guide](docs/LECTURER_GUIDE.md)**: the live link and a 15-minute tour of every feature · **[User guide](docs/USER_GUIDE.md)**: how to use the app, with screenshots · **[PRD](docs/PRD.md)**: product requirements, with IDs and status · **[ERD](docs/ERD.md)**: the data model, 30 tables · **[Business Model Canvas](docs/BUSINESS_MODEL_CANVAS.md)** · **[Food photo credits](docs/FOOD_PHOTO_CREDITS.md)** |
+| `docs/` | **[Lecturer guide](docs/LECTURER_GUIDE.md)**: the live link and a 15-minute tour of every feature · **[User guide](docs/USER_GUIDE.md)**: how to use the app, with screenshots · **[PRD](docs/PRD.md)**: product requirements, with IDs and status · **[ERD](docs/ERD.md)**: the data model, 31 tables · **[Business Model Canvas](docs/BUSINESS_MODEL_CANVAS.md)** · **[Food photo credits](docs/FOOD_PHOTO_CREDITS.md)** |
 
 **Scope: the first 1,000 days.** Stunting starts before birth, so NutriSense follows the pregnancy (*ibu hamil*: antenatal visits, LiLA, Hb, iron tablets, danger signs, birth and nifas) as well as the child under five, in line with Indonesia's *1000 Hari Pertama Kehidupan* approach and the national strategy for accelerating stunting reduction (Perpres 72/2021).
 
@@ -249,6 +249,8 @@ A pregnant mother's check-ups at the Puskesmas or hospital can reach her app aut
 - **What NutriSense does.** It stores the check-up once (a resend with the same Encounter id updates it), marks the K visit done, adds LiLA, Hb and weight to her checks, and adds high blood pressure and an abnormal fetal heart rate to her risk. It notifies her, and alerts the Kader when something is wrong.
 - **Facility keys:** `python -m app.cli facility-add "Puskesmas X"`. The demo data has test keys such as `demo-puskesmas-baumata-key`.
 - **Simulator:** `python scripts/send_checkup.py --bp 150/95 --hb 10.2` pretends to be a Puskesmas system.
+
+**A child's vaccines** come in the same way. On the child's Buku KIA page the mother turns on *Vaksin langsung dari Puskesmas* and gets a code for that child (Adel's demo code is `NS-AD4K2M`). The facility sends FHIR `Immunization` resources to the same endpoint; a Buku KIA visit is ticked when all its vaccines have arrived, shown as "dari Puskesmas … · otomatis".
 
 The guide for facility IT staff and SIMPUS vendors covers the message format, codes, errors and security: **[docs/FACILITY_INTEGRATION.md](docs/FACILITY_INTEGRATION.md)**.
 

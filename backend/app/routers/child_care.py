@@ -3,14 +3,16 @@ and the family's local services (next posyandu, Puskesmas phone and distance, 11
 from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..ai import kia
 from ..database import get_db
 from ..deps import get_child, get_current_user
-from ..models import BreastfeedingLog, Child, KiaRecord, Region, User
+from ..models import BreastfeedingLog, Child, Consent, HealthFacility, KiaRecord, Region, User
 from ..schemas import AsiIn, KiaBulkIn, KiaIn
+from ..services import vaccine_sync as VS
 from ..services.common import audit, notify
 from ..services.local import facility, next_posyandu
 
@@ -30,11 +32,25 @@ def _view(db: Session, child: Child) -> dict:
     ids = {r.recorded_by_id for r in recs if r.recorded_by_id}
     users = {u.id: u for u in db.scalars(select(User).where(User.id.in_(ids))).all()} if ids else {}
     by = {r.item_key: users.get(r.recorded_by_id) for r in recs}
+    fids = {r.facility_id for r in recs if r.facility_id}
+    facs = {f.id: f.name for f in db.scalars(select(HealthFacility).where(HealthFacility.id.in_(fids))).all()} if fids else {}
+    from_fac = {r.item_key: facs.get(r.facility_id) for r in recs if r.facility_id}
+    got = VS.received(db, child.id)
     for group in ("immunization", "vitamin_a", "deworming"):
         for row in s[group]:
             u = by.get(row["key"])
             row["recorded_by"] = {"id": u.id, "name": u.full_name, "role": u.role} if u else None
+            row["from_facility"] = from_fac.get(row["key"])  # filled in automatically by the Puskesmas system
+            if group == "immunization":
+                row["received"] = [x["vaccine"] for x in got.get(row["key"], [])]  # doses the Puskesmas sent so far
+    s["sync"] = _link(db, child)
     return s
+
+
+def _link(db: Session, child: Child) -> dict:
+    fac = db.get(HealthFacility, child.linked_facility_id) if child.linked_facility_id else None
+    return {"enabled": bool(child.facility_sync), "facility": fac.name if fac else None,
+            "last_sync_at": child.last_sync_at.isoformat() if child.last_sync_at else None}
 
 
 @router.get("/children/{child_id}/kia")
@@ -59,6 +75,36 @@ def kia_mark(child_id: int, body: KiaIn, user: User = Depends(get_current_user),
     audit(db, user, "kia_record", "child", child.id, item=body.item_key)
     db.commit()
     return _view(db, child)
+
+
+class _LinkIn(BaseModel):
+    enabled: bool
+
+
+@router.get("/children/{child_id}/link")
+def child_link(child_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    child = get_child(child_id, db, user)
+    out = _link(db, child)
+    out["code"] = child.link_code if child.facility_sync and user.id == child.caregiver_id else None  # only the mother sees it
+    return out
+
+
+@router.post("/children/{child_id}/link")
+def set_child_link(child_id: int, body: _LinkIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """The mother's consent: allow the Puskesmas to send her child's vaccines. Off stops the code at once; on again gives a
+    new code, so an old code that was shared can no longer be used."""
+    child = get_child(child_id, db, user)
+    if user.id != child.caregiver_id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the child's parent can connect the Buku KIA to a health facility")
+    if body.enabled and not child.facility_sync:
+        VS.issue_code(db, child)
+    elif not body.enabled:
+        VS.revoke_code(db, child)
+    child.facility_sync = body.enabled
+    db.add(Consent(user_id=user.id, child_id=child.id, scope="facility_sync_kia", granted=body.enabled))
+    audit(db, user, "facility_link_kia", "child", child.id, enabled=body.enabled)
+    db.commit()
+    return child_link(child_id, user, db)
 
 
 @router.post("/children/{child_id}/kia/bulk")

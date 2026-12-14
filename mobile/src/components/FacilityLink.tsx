@@ -37,19 +37,34 @@ export function useExamSeen(pid: number | string, latest: AncExam | null | undef
 }
 
 /** Full-screen code + QR, the thing she shows at the registration desk. */
-export function LinkCodeSheet({ code, facility, visible, onClose }: { code: string; facility?: string | null; visible: boolean; onClose: () => void }) {
+export function LinkCodeSheet({
+  code,
+  facility,
+  visible,
+  onClose,
+  title = 'flSheetTitle',
+  body = 'flSheetBody',
+}: {
+  code: string;
+  facility?: string | null;
+  visible: boolean;
+  onClose: () => void;
+  /** i18n keys: the child's vaccine code uses its own wording. */
+  title?: string;
+  body?: string;
+}) {
   const { t, lang } = useAuth();
   const spelled = code.replace('-', '').split('').join(', ');
   return (
     <SheetModal visible={visible} onClose={onClose}>
       <ScrollView style={{ flex: 1, backgroundColor: '#fff' }} contentContainerStyle={{ padding: 20, paddingTop: 48, alignItems: 'center', gap: 14 }}>
         <Row style={{ alignSelf: 'stretch', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 21, fontWeight: '900', flex: 1 }}>{t('flSheetTitle')}</Text>
+          <Text style={{ fontSize: 21, fontWeight: '900', flex: 1 }}>{t(title)}</Text>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('close')} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft }}>
             <Icon name="close" size={22} color={colors.primaryDark} />
           </Pressable>
         </Row>
-        <Text style={{ color: colors.muted, alignSelf: 'stretch', fontSize: 15, lineHeight: 21 }}>{t('flSheetBody')}</Text>
+        <Text style={{ color: colors.muted, alignSelf: 'stretch', fontSize: 15, lineHeight: 21 }}>{t(body)}</Text>
         <View accessible accessibilityLabel={`${lang === 'id' ? 'Kode QR untuk bidan' : 'QR code for the midwife'}, ${code}`} style={{ padding: 14, borderRadius: radius.lg, borderWidth: 1.5, borderColor: colors.border }}>
           <QRCode value={code} size={230} color={colors.text} />
         </View>

@@ -187,6 +187,18 @@ export interface KiaItem {
   given_at: string | null;
   /** Who marked it: the Kader or a health worker can fill the book in for the family. */
   recorded_by?: { id: number; name: string; role: string } | null;
+  /** Set when the Puskesmas system sent it (FHIR Immunization): the facility's name. */
+  from_facility?: string | null;
+  /** Vaccines of this visit the Puskesmas has sent so far (the visit is done once all have arrived). */
+  received?: string[];
+}
+
+/** The child's link to the Puskesmas for vaccines; `code` only for the mother, while it is on. */
+export interface ChildLink {
+  enabled: boolean;
+  facility: string | null;
+  last_sync_at: string | null;
+  code?: string | null;
 }
 
 export interface KiaSchedule {
@@ -196,6 +208,7 @@ export interface KiaSchedule {
   deworming: KiaItem[];
   next: KiaItem | null;
   source: string;
+  sync?: ChildLink;
 }
 
 export interface AsiTracker {

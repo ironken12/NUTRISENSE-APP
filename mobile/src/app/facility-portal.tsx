@@ -28,10 +28,137 @@ const RANGE: Record<Num, [number, number]> = {
  * message a SIMPUS system sends. Field order follows the antenatal "10T" routine.
  */
 export default function FacilityPortal() {
-  const { t, lang, user } = useAuth();
-  // The portal is for Puskesmas staff (doctors, officers); others get a plain note instead of a 403 error.
+  const { t, user } = useAuth();
+  const [mode, setMode] = useState<'anc' | 'vax'>('anc');
   const allowed = !!user && ['doctor', 'officer', 'admin'].includes(user.role);
-  const facs = useApi<Facility[]>(allowed ? '/api/facilities' : null);
+  if (!allowed) return <Screen><Empty text={t('portalStaffOnly')} /></Screen>;
+  const toggle = (
+    <Row style={{ flexWrap: 'wrap', marginBottom: 4 }}>
+      <Chip label={`🤰 ${t('portalModeAnc')}`} selected={mode === 'anc'} onPress={() => setMode('anc')} />
+      <Chip label={`💉 ${t('portalModeVax')}`} selected={mode === 'vax'} onPress={() => setMode('vax')} />
+    </Row>
+  );
+  return mode === 'anc' ? <CheckupForm toggle={toggle} /> : <VaccineForm toggle={toggle} />;
+}
+
+type VisitVaccines = { key: string; age: number; vaccines: { code: string; name: string }[] };
+
+/** Child immunisation: the doses given today go to the child's Buku KIA as a FHIR Immunization message. */
+function VaccineForm({ toggle }: { toggle: React.ReactNode }) {
+  const { t, lang } = useAuth();
+  const facs = useApi<Facility[]>('/api/facilities');
+  const visits = useApi<VisitVaccines[]>('/api/facility-portal/vaccines');
+  const [facility, setFacility] = useState<number | null>(null);
+  const [code, setCode] = useState('');
+  const [date, setDate] = useState(localDate());
+  const [picked, setPicked] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [dateError, setDateError] = useState<string | null>(null);
+  const [done, setDone] = useState<{ child_name: string; facility: string; given_at: string; vaccines: string[]; completed: string[] } | null>(null);
+  const fac = facility ?? facs.data?.[0]?.id ?? null;
+  const codeOk = code.replace(/^NS-?/i, '').replace(/\s/g, '').length >= 6;
+  const ageLbl = (m: number) => (m === 0 ? (lang === 'id' ? 'Lahir' : 'Birth') : `${m} ${lang === 'id' ? 'bln' : 'mo'}`);
+  const toggleV = (c: string) => setPicked((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
+
+  const send = async () => {
+    setError(null);
+    setCodeError(codeOk ? null : t('portalErrShort'));
+    const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= localDate();
+    setDateError(dateOk ? null : date > localDate() ? t('portalErrFuture') : t('portalErrDate'));
+    if (!picked.length) setError(t('portalErrVaxNone'));
+    if (!codeOk || !dateOk || !picked.length || !fac) return;
+    setBusy(true);
+    try {
+      setDone(await api('/api/facility-portal/immunization', { body: { facility_id: fac, link_code: code.trim(), given_at: date, vaccines: picked } }));
+    } catch (e) {
+      if (e instanceof NetworkError) setError(t('portalErrSignal'));
+      else if (e instanceof ApiError && e.status === 404) setCodeError(t('portalErrNotFound'));
+      else if (e instanceof ApiError && e.status === 403) setError(t('portalErrVaxConsent'));
+      else if (e instanceof ApiError && /pregnancy/i.test(e.message)) setCodeError(t('portalErrVaxCode'));
+      else if (e instanceof ApiError && /(birth|future|today)/i.test(e.message)) setDateError(t('portalErrVaxDate'));
+      else setError(t('portalErrFallback'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (done)
+    return (
+      <Screen key="vax-result">
+        <Card tint={statusColor.ok.bg}>
+          <Text style={{ color: statusColor.ok.fg, fontWeight: '900', fontSize: 18 }}>✓ {t('portalVaxSent')}</Text>
+          <Text style={{ fontWeight: '800', fontSize: 16, marginTop: 6 }}>{done.child_name}</Text>
+          <Text style={{ color: colors.muted }}>
+            {formatDate(done.given_at, lang)} · {done.facility}
+          </Text>
+          <Text style={{ fontWeight: '700', marginTop: 8 }}>💉 {done.vaccines.join(' · ')}</Text>
+          {done.completed.length ? (
+            <View style={{ marginTop: 8 }}>
+              <StatusPill
+                status="ok"
+                label={`${t('portalVaxDone')} ${done.completed
+                  .map((k) => ageLbl(visits.data?.find((v) => v.key === k)?.age ?? 0))
+                  .join(', ')}`}
+              />
+            </View>
+          ) : (
+            <Text style={{ color: colors.muted, marginTop: 8 }}>{t('portalVaxPartial')}</Text>
+          )}
+          <Text style={{ color: colors.muted, marginTop: 8 }}>{t('portalToldMother')}</Text>
+        </Card>
+        <Button
+          title={t('portalVaxNext')}
+          icon="person-add"
+          onPress={() => {
+            setDone(null);
+            setCode('');
+            setPicked([]);
+          }}
+        />
+      </Screen>
+    );
+
+  return (
+    <Screen>
+      {toggle}
+      <Card tint={statusColor.info.bg}>
+        <Text style={{ color: statusColor.info.fg, lineHeight: 20 }}>ℹ️ {t('portalVaxIntro')}</Text>
+      </Card>
+      {facs.error && <ErrorBox message={facs.error} onRetry={facs.reload} />}
+      <Card>
+        <Text style={{ fontWeight: '700', marginBottom: 6 }}>{t('portalFacility')}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          {(facs.data ?? []).map((f) => (
+            <Chip key={f.id} label={f.name.replace('RSUD Prof. Dr. ', 'RSUD ')} selected={fac === f.id} onPress={() => setFacility(f.id)} />
+          ))}
+        </View>
+        <Field label={t('portalChildCode')} value={code} onChangeText={(x) => { setCode(x.toUpperCase()); setCodeError(null); }} autoCapitalize="characters" placeholder={`${t('eg')} NS-AD4K2M`} error={codeError} />
+        <Field label={t('portalVaxDate')} value={date} onChangeText={(x) => { setDate(x); setDateError(null); }} keyboardType="numbers-and-punctuation" error={dateError} />
+      </Card>
+      <Card>
+        <H2>{t('portalVaxPick')}</H2>
+        {(visits.data ?? []).map((v) => (
+          <View key={v.key} style={{ marginBottom: 6 }}>
+            <Text style={{ color: colors.muted, fontSize: 13, fontWeight: '700', marginBottom: 4 }}>{ageLbl(v.age)}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+              {v.vaccines.map((x) => (
+                <Chip key={x.code} label={x.name} selected={picked.includes(x.code)} onPress={() => toggleV(x.code)} />
+              ))}
+            </View>
+          </View>
+        ))}
+      </Card>
+      {error && <ErrorBox message={error} onRetry={error === t('portalErrSignal') ? send : undefined} />}
+      <Button title={`${t('portalVaxSend')}${picked.length ? ` (${picked.length})` : ''}`} icon="send" onPress={send} loading={busy} disabled={!codeOk || !picked.length || !fac} />
+    </Screen>
+  );
+}
+
+function CheckupForm({ toggle }: { toggle: React.ReactNode }) {
+  const { t, lang, user } = useAuth();
+  const facs = useApi<Facility[]>('/api/facilities');
   const [facility, setFacility] = useState<number | null>(null);
   const [code, setCode] = useState('');
   const [visit, setVisit] = useState<number | null>(null);
@@ -126,7 +253,6 @@ export default function FacilityPortal() {
     setNotes('');
   };
 
-  if (!allowed) return <Screen><Empty text={t('portalStaffOnly')} /></Screen>;
   if (done) {
     const flagged = done.risk.reasons.length > 0 && done.risk.key !== 'ok' && done.risk.key !== 'unknown';
     return (
@@ -159,6 +285,7 @@ export default function FacilityPortal() {
 
   return (
     <Screen>
+      {toggle}
       <Card tint={statusColor.info.bg}>
         <Text style={{ color: statusColor.info.fg, lineHeight: 20 }}>ℹ️ {t('portalIntro')}</Text>
       </Card>

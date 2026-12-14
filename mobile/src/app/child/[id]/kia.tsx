@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Alert, Linking, Platform, Pressable, View } from 'react-native';
 
 import { Text } from '../../../components/Text';
+import { VaccineSyncCard } from '../../../components/VaccineSync';
 import { Bubble, Button, Card, ErrorBox, Loading, MoreLink, Row, Screen, Section, Source, StatusPill } from '../../../components/ui';
 import { api, errorText } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
@@ -111,8 +112,20 @@ export default function KiaScreen() {
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={{ fontWeight: '700' }}>{title(r)}</Text>
               <Text style={{ color: colors.muted, fontSize: 12.5 }}>
-                {done && r.given_at ? `${t('givenOn')} ${formatDate(r.given_at, lang)}${byLine(r)}` : `${t('aroundDate')} ${formatDate(r.target_date, lang)}`}
+                {done && r.given_at
+                  ? `${t('givenOn')} ${formatDate(r.given_at, lang)}${r.from_facility ? ` · ${t('vsFrom')} ${r.from_facility}` : byLine(r)}`
+                  : `${t('aroundDate')} ${formatDate(r.target_date, lang)}`}
               </Text>
+              {done && r.from_facility ? (
+                <View style={{ alignSelf: 'flex-start', marginTop: 2 }}>
+                  <StatusPill status="info" label={`🏥 ${t('vsAuto')}`} />
+                </View>
+              ) : null}
+              {!done && r.received?.length ? (
+                <Text style={{ color: statusColor.info.fg, fontSize: 12.5, marginTop: 2 }}>
+                  {`${t('vsPartial')} ${r.received.join(', ')}. ${t('vsWaiting')} ${(r.vaccines ?? []).filter((v) => !r.received!.includes(v)).join(', ')}`}
+                </Text>
+              ) : null}
             </View>
             <StatusPill status={st.key} label={st.label[lang]} />
           </Row>
@@ -125,7 +138,7 @@ export default function KiaScreen() {
             </View>
           )}
           {!done && r.status !== 'upcoming' && <Button small variant="ghost" title={t('markDone')} icon="checkmark" loading={busy === r.key} onPress={() => void mark(r)} />}
-          {done && (
+          {done && !r.from_facility && (
             <Pressable onPress={() => confirmUndo(r)} accessibilityRole="button" style={{ alignSelf: 'flex-end', minHeight: 44, minWidth: 64, alignItems: 'flex-end', justifyContent: 'center' }}>
               <Text style={{ color: colors.muted, fontSize: 14 }}>{t('undoLbl')}</Text>
             </Pressable>
@@ -169,6 +182,7 @@ export default function KiaScreen() {
         </Card>
       )}
       {caregiver && <Text style={{ color: colors.inkSoft, fontSize: 13.5, marginBottom: 12, marginHorizontal: 4 }}>👩‍⚕️ {t('kiaHelpers')}</Text>}
+      <VaccineSyncCard childId={id} sync={s.sync} caregiver={caregiver} onChanged={q.reload} />
 
       <Section title={`💉 ${t('immunization')}`} right={<Text style={{ color: colors.muted, fontSize: 13 }}>{doneCount(s.immunization)}</Text>} />
       <Card>{rows(byStatus(s.immunization))}</Card>

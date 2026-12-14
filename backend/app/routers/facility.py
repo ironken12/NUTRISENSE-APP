@@ -14,8 +14,9 @@ from sqlalchemy.orm import Session
 from ..config import get_settings
 from ..database import get_db
 from ..deps import get_current_user, lang_of, require_roles
-from ..models import AncExam, Consent, HealthFacility, Pregnancy, User
+from ..models import AncExam, Child, Consent, HealthFacility, Pregnancy, User
 from ..services import facility_sync as FS
+from ..services import vaccine_sync as VS
 from ..services.common import audit
 from .maternal import get_pregnancy, view
 
@@ -121,6 +122,8 @@ def receive_fhir(bundle=Depends(_read_bundle), authorization: str | None = Heade
         return _outcome(401, "Unknown or inactive facility key")
     if isinstance(bundle, FS.SyncError):
         return _outcome(bundle.status, str(bundle))
+    if VS.is_immunization_bundle(bundle):
+        return _receive_vaccines(db, facility, bundle)
     try:
         code, exam = FS.parse_bundle(bundle)
     except FS.SyncError as e:
@@ -141,6 +144,66 @@ def receive_fhir(bundle=Depends(_read_bundle), authorization: str | None = Heade
     result = "created" if created else "updated"
     return _outcome(201 if created else 200, f"Check-up {'stored' if created else 'updated'} (K{row.visit_number or '?'}, "
                                              f"{row.exam_date.isoformat()})", result=result)
+
+
+def _receive_vaccines(db: Session, facility: HealthFacility, bundle) -> JSONResponse:
+    """A Bundle of Immunization: the child's vaccines, filled into the digital Buku KIA."""
+    try:
+        code, doses = VS.parse_bundle(bundle)
+        out = VS.ingest(db, facility, code, doses)
+        db.commit()
+    except FS.SyncError as e:
+        db.rollback()
+        return _outcome(e.status, str(e))
+    except IntegrityError:
+        db.rollback()
+        return _outcome(503, "These vaccines are being stored by another request; send them again")
+    text = f"{out['stored']} vaccine dose(s) stored, {out['removed']} removed"
+    if out["completed"]:
+        text += f"; Buku KIA visits complete: {', '.join(out['completed'])}"
+    return _outcome(201 if out["created"] else 200, text, result="created" if out["created"] else "updated")
+
+
+class PortalVaccineIn(BaseModel):
+    facility_id: int
+    link_code: str = Field(min_length=4, max_length=12)
+    given_at: date | None = None
+    vaccines: list[str] = Field(min_length=1, max_length=8)  # codes from VS.VACCINES, e.g. "dpt-hb-hib-1"
+    performer: str | None = Field(default=None, max_length=120)
+
+
+@router.post("/facility-portal/immunization", status_code=201)
+def portal_immunization(body: PortalVaccineIn, user: User = Depends(require_roles("doctor", "officer", "admin")), db: Session = Depends(get_db)):
+    """Demo of the facility side for vaccines: builds the FHIR Bundle a Puskesmas system would send and runs it
+    through the same parser and checks as /api/integrations/fhir. Off in production unless it is a demo deployment."""
+    settings = get_settings()
+    if settings.environment == "production" and not settings.allow_demo:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not found")
+    facility = db.get(HealthFacility, body.facility_id)
+    if facility is None or not facility.active:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Facility not found")
+    unknown = [v for v in body.vaccines if v not in VS.VACCINES]
+    if unknown:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Unknown vaccine code(s): {', '.join(unknown)}")
+    on = body.given_at or date.today()
+    doses = [{"code": v, "given_at": on, "performer": body.performer, "external_id": f"portal-{token_hex(6)}"} for v in dict.fromkeys(body.vaccines)]
+    try:
+        code, parsed = VS.parse_bundle(VS.build_bundle(FS.normalize_code(body.link_code), doses, facility))
+        out = VS.ingest(db, facility, code, parsed, actor=user)
+    except FS.SyncError as e:
+        db.rollback()
+        raise HTTPException(e.status, str(e))
+    db.commit()
+    child: Child = out["child"]
+    return {"child_name": child.name, "facility": facility.name, "given_at": on.isoformat(),
+            "vaccines": [VS.VACCINES[v][1] for v in dict.fromkeys(body.vaccines)], "completed": out["completed"]}
+
+
+@router.get("/facility-portal/vaccines")
+def portal_vaccines(user: User = Depends(require_roles("doctor", "officer", "admin"))):
+    """The Buku KIA doses the portal can send, grouped by visit."""
+    return [{"key": item["key"], "age": item["age"], "vaccines": [{"code": VS._slug(v), "name": v} for v in item["vaccines"]]}
+            for item in VS.kia.IMMUNIZATION]
 
 
 # HTTP status -> OperationOutcome issue code (FHIR R4 IssueType).

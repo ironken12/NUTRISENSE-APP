@@ -2,6 +2,8 @@
 
 This guide is for the IT person at a Puskesmas or hospital, or a SIMPUS / EMR vendor. It explains how your system can send a pregnant mother's check-up (pemeriksaan kehamilan, ANC) to NutriSense, so it shows in her app automatically.
 
+The same endpoint also receives a child's immunisations, so they fill in the child's digital Buku KIA: see [section 12](#12-sending-a-childs-immunisations).
+
 In short: after each check-up, your system sends one FHIR R4 `Bundle` with an HTTPS `POST` to `/api/integrations/fhir`. It carries your facility's API key, and NutriSense answers with an `OperationOutcome`.
 
 - [1. How it works](#1-how-it-works)
@@ -15,6 +17,7 @@ In short: after each check-up, your system sends one FHIR R4 `Bundle` with an HT
 - [9. Security](#9-security)
 - [10. Connecting to SATUSEHAT later](#10-connecting-to-satusehat-later)
 - [11. Not supported yet](#11-not-supported-yet)
+- [12. Sending a child's immunisations](#12-sending-a-childs-immunisations)
 
 ## 1. How it works
 
@@ -420,5 +423,81 @@ Two ways forward:
 
 - **Removing a check-up sent in error.** An Encounter with status `cancelled` or `entered-in-error` is refused for now. To correct values, resend with the same Encounter id. To remove a whole check-up, contact the NutriSense administrator.
 - **Postpartum (nifas, KF/KN) visits and births.**
+- **Vitamin A, deworming and development checks from the facility.** Only vaccines (section 12) are received.
 - **Several check-ups in one Bundle.** Send one Bundle per visit.
 - **Reading data back.** The endpoint is write-only.
+
+## 12. Sending a child's immunisations
+
+After a child is immunised at the Puskesmas or Posyandu, your system can send the doses to the same endpoint, and they
+fill in the child's digital Buku KIA. The mother does not tick anything.
+
+**Consent and the code.** On the child's Buku KIA page the mother taps "Ya, sambungkan". She then has a code for that
+child (`NS-XXXXXX`, with a QR), shown once at the immunisation desk. A child's code is not the pregnancy code: a
+pregnancy code sent with an `Immunization` is refused (422), and the other way round. When she switches it off, the
+code stops working at once (403).
+
+**The Bundle.** One `Patient` (the child, with the code as identifier, exactly as in section 4) and one or more
+`Immunization`s, each pointing to that Patient. Same endpoint, same API key.
+
+```json
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    { "fullUrl": "urn:uuid:2aef7927-f30c-4046-a3eb-f4b640e40328",
+      "resource": { "resourceType": "Patient",
+                    "identifier": [{ "system": "https://nutrisense.id/fhir/link-code", "value": "NS-AD4K2M" }] } },
+    { "fullUrl": "urn:uuid:554d79e3-f11a-4597-9f99-19fbe2e003c3",
+      "resource": { "resourceType": "Immunization",
+                    "id": "SIMPUS-BMT-IMM-0412",
+                    "status": "completed",
+                    "vaccineCode": { "coding": [{ "system": "https://nutrisense.id/fhir/CodeSystem/kia-vaccine",
+                                                  "code": "dpt-hb-hib-1", "display": "DPT-HB-Hib 1" }],
+                                     "text": "DPT-HB-Hib 1" },
+                    "patient": { "reference": "urn:uuid:2aef7927-f30c-4046-a3eb-f4b640e40328" },
+                    "occurrenceDateTime": "2026-12-10",
+                    "performer": [{ "actor": { "display": "Bidan Yohana Seran" } }] } }
+  ]
+}
+```
+
+| Field | Rule |
+|---|---|
+| `Immunization.id` | Required: your system's own id for this dose. A resend with the same id updates the dose, never duplicates it. The same id cannot be used for another child (409) |
+| `status` | `completed` stores the dose. `not-done` is skipped. `entered-in-error` removes a dose sent earlier |
+| `vaccineCode` | A code below, or the dose name as `text` or `display` (for example "DPT-HB-Hib 1"; case, spaces and dashes do not matter). A vaccine not in the Buku KIA schedule is refused (422) and names the codes |
+| `occurrenceDateTime` | The day the dose was given: not before the child's birth and not in the future (422) |
+| `performer` | Optional. The name of the midwife or nurse, shown to the family |
+
+The whole Bundle is stored or none of it.
+
+**Vaccine codes** (system `https://nutrisense.id/fhir/CodeSystem/kia-vaccine`), from the Buku KIA schedule:
+
+| Visit | Codes |
+|---|---|
+| Birth | `hb0` (HB0) |
+| 1 month | `bcg` (BCG), `polio-1` (Polio 1) |
+| 2 months | `dpt-hb-hib-1` (DPT-HB-Hib 1), `polio-2` (Polio 2), `pcv-1` (PCV 1), `rv-1` (RV 1) |
+| 3 months | `dpt-hb-hib-2` (DPT-HB-Hib 2), `polio-3` (Polio 3), `pcv-2` (PCV 2), `rv-2` (RV 2) |
+| 4 months | `dpt-hb-hib-3` (DPT-HB-Hib 3), `polio-4` (Polio 4), `ipv-1` (IPV 1), `rv-3` (RV 3) |
+| 9 months | `campak-rubela-1` (Campak-Rubela 1), `ipv-2` (IPV 2) |
+| 12 months | `pcv-3` (PCV 3) |
+| 18 months | `dpt-hb-hib-lanjutan` (DPT-HB-Hib lanjutan), `campak-rubela-2` (Campak-Rubela 2) |
+
+**How the Buku KIA is filled.** A visit (for example 2 months: DPT-HB-Hib 1, Polio 2, PCV 1, RV 1) is ticked only when
+all its vaccines have arrived, on the date of the last dose. Until then the mother sees which ones arrived and which
+are still awaited. A visit ticked by the Puskesmas shows "dari Puskesmas … · otomatis" and cannot be undone in the
+app. If the mother or Kader had already ticked it by hand, the Puskesmas date replaces theirs. If a dose is removed
+with `entered-in-error`, the visit opens again. The mother gets a notification when doses arrive.
+
+**Answers.** `201` when at least one new dose was stored, `200` for a resend or removal. The `OperationOutcome` text
+lists the doses stored and the visits now complete. Errors are the same as in section 6.
+
+**Testing.** The demo child Adel (`ibu.maria@nutrisense.id`) is linked with `NS-AD4K2M`; her vaccines came from
+Puskesmas Baumata. In the app, a doctor or health officer can send doses from **Profil → Portal Puskesmas (demo) →
+Imunisasi anak**, which builds this same Bundle and sends it through the same checks.
+
+**SATUSEHAT.** `Immunization` is a SATUSEHAT resource too. A facility that already reports immunisations there can send
+the same resource here with the child's code on the Patient. Mapping the codes above to the KFA vaccine codes SATUSEHAT
+uses is still to be done.

@@ -106,6 +106,11 @@ class Child(Base):
     birth_order: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 1 = first pregnancy
     household_under5: Mapped[int | None] = mapped_column(Integer, nullable=True)  # children under 5 at home, this one included
     household_assets: Mapped[list | None] = mapped_column(JSON, nullable=True)  # keys from assessment.HOUSEHOLD_ASSETS
+    # Vaccines from the Puskesmas (FHIR Immunization): the mother's consent and the code she shows, as for a pregnancy.
+    facility_sync: Mapped[bool] = mapped_column(Boolean, default=False)
+    link_code: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    linked_facility_id: Mapped[int | None] = mapped_column(ForeignKey("health_facilities.id"), nullable=True)
+    last_sync_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
 
     caregiver: Mapped[User] = relationship(foreign_keys=[caregiver_id])
@@ -452,7 +457,9 @@ class FacilityLinkCode(Base):
     __tablename__ = "facility_link_codes"
     id: Mapped[int] = mapped_column(primary_key=True)
     code: Mapped[str] = mapped_column(String(12), unique=True)
-    pregnancy_id: Mapped[int] = mapped_column(ForeignKey("pregnancies.id"), index=True)
+    # A code belongs to a pregnancy (check-ups) or to a child (vaccines); never both.
+    pregnancy_id: Mapped[int | None] = mapped_column(ForeignKey("pregnancies.id"), index=True, nullable=True)
+    child_id: Mapped[int | None] = mapped_column(ForeignKey("children.id"), index=True, nullable=True)
     issued_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
     revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
 
@@ -557,6 +564,24 @@ class KiaRecord(Base):
     item_key: Mapped[str] = mapped_column(String(20))  # imm_2, vita_12, worm_18 ...
     given_at: Mapped[date] = mapped_column(Date)
     recorded_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    facility_id: Mapped[int | None] = mapped_column(ForeignKey("health_facilities.id"), nullable=True)  # set when it came from the Puskesmas
+
+
+class ChildImmunization(Base):
+    """One vaccine dose received from a health facility's system (FHIR Immunization). A Buku KIA visit (imm_2 ...) is
+    marked done when every vaccine of that visit has arrived."""
+
+    __tablename__ = "child_immunizations"
+    __table_args__ = (UniqueConstraint("facility_id", "external_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    child_id: Mapped[int] = mapped_column(ForeignKey("children.id"), index=True)
+    facility_id: Mapped[int] = mapped_column(ForeignKey("health_facilities.id"))
+    external_id: Mapped[str] = mapped_column(String(80))  # the facility's Immunization id: a resend updates, never duplicates
+    vaccine: Mapped[str] = mapped_column(String(40))  # as in the Buku KIA: "DPT-HB-Hib 1"
+    item_key: Mapped[str] = mapped_column(String(20))  # the KIA visit it belongs to
+    given_at: Mapped[date] = mapped_column(Date)
+    performer: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    received_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
 
 
 class BreastfeedingLog(Base):

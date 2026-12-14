@@ -22,11 +22,11 @@ from sqlalchemy.orm import Session
 from .ai import nutrition, symptoms
 from .ai.growth import _lms, _value_at, age_in_months, compute_z_scores
 from .ai import kia
-from .models import (AncExam, AncVisit, BreastfeedingLog, Child, Consent, FacilityLinkCode, GrowthMeasurement, HealthFacility,
+from .models import (AncExam, AncVisit, BreastfeedingLog, Child, ChildImmunization, Consent, FacilityLinkCode, GrowthMeasurement, HealthFacility,
                      InventoryItem, KiaRecord, Locker, MaternalMeasurement, MealLog, Pregnancy, PregnancyDailyLog, Region, SupplyRequest,
                      SymptomReport, User)
 from .security import hash_password
-from .services import facility_sync, logistics, model_registry
+from .services import facility_sync, logistics, model_registry, vaccine_sync
 from .services.assessment import run_assessment
 
 log = logging.getLogger(__name__)
@@ -348,6 +348,19 @@ def seed_if_empty(db: Session) -> bool:
     for v in db.scalars(select(AncVisit).where(AncVisit.pregnancy_id == maria_p.id)).all():
         v.place = pkm.name[:40]
     maria_p.last_sync_at = datetime.combine(maria_p.hpht + timedelta(weeks=18), datetime.min.time(), tzinfo=timezone.utc)
+    # Adel's Buku KIA is connected to Puskesmas Baumata too: her vaccines came from its system (FHIR Immunization), nobody
+    # ticked them by hand.
+    c1.facility_sync, c1.link_code, c1.linked_facility_id = True, "NS-AD4K2M", pkm.id
+    db.add(FacilityLinkCode(code="NS-AD4K2M", child_id=c1.id))
+    last = None
+    for rec in db.scalars(select(KiaRecord).where(KiaRecord.child_id == c1.id, KiaRecord.item_key.like("imm_%"))).all():
+        for v in vaccine_sync.VISIT_VACCINES[rec.item_key]:
+            db.add(ChildImmunization(child_id=c1.id, facility_id=pkm.id, external_id=f"SIMPUS-BMT-{rec.item_key}-{vaccine_sync._slug(v)}",
+                                     vaccine=v, item_key=rec.item_key, given_at=rec.given_at, performer="Bidan Yohana Seran"))
+        rec.facility_id, rec.recorded_by_id = pkm.id, None
+        last = max(last or rec.given_at, rec.given_at)
+    if last:
+        c1.last_sync_at = datetime.combine(last, datetime.min.time(), tzinfo=timezone.utc)
     pregnancy(yuliana, soe, 33, 152.0, "smp", 2, [11, 16, 23, 29], [(16, 24.5, 11.8), (29, 25.0, 11.5)], 7, 0,
               {"place": "puskesmas", "transport": "ojek", "companion": "Suami"})
     oesapa_mother = _user(db, "ibu.agustina@nutrisense.id", "Ibu Agustina Lay", "caregiver", oesapa, "081300000004")

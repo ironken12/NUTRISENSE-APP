@@ -19,7 +19,7 @@ AREAS = [
     ("AI assessment and cases", "#E8F7F1", "#2FB38A", ["model_runs", "risk_assessments", "nutrition_recommendations", "cases", "case_notes"]),
     ("Pregnancy, birth and nifas", "#FFEAF2", "#E0578B", ["pregnancies", "maternal_measurements", "anc_visits",
                                                          "pregnancy_daily_logs", "pregnancy_danger_reports"]),
-    ("Health facility (HL7 FHIR R4)", "#E8F2FC", "#3E8ED0", ["health_facilities", "facility_link_codes", "anc_exams"]),
+    ("Health facility (HL7 FHIR R4)", "#E8F2FC", "#3E8ED0", ["health_facilities", "facility_link_codes", "anc_exams", "child_immunizations"]),
     ("N.E.X.U.S. logistics", "#FFF6DD", "#D99A00", ["lockers", "inventory_items", "supply_requests"]),
     ("Consent, audit and messages", "#F1EFF6", "#6B6788", ["consents", "audit_logs", "notifications", "chat_messages", "fhir_sync_logs"]),
 ]

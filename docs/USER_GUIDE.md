@@ -144,6 +144,15 @@ If you are pregnant, your check-up results can come into the app by themselves.
 
 Your Kader and health workers can see the results, but never your code. Doctors and officers can try the Puskesmas side in **Profil → Portal Puskesmas (demo)**.
 
+### Vaccines from the Puskesmas: Vaksin langsung dari Puskesmas
+Your child's vaccines can also come into the Buku KIA by themselves.
+1. Open the child's page → **Buku KIA**. On the **Vaksin langsung dari Puskesmas** card, read the consent and tap **Ya, sambungkan**.
+2. You get a code for this child. Show it once at the immunisation desk: tap **Tunjukkan QR di meja imunisasi**.
+3. After each immunisation the Puskesmas system sends the vaccines. A visit is ticked when all its vaccines have arrived, with "dari Puskesmas … · otomatis". Until then the row shows which ones arrived and which are still awaited.
+4. To stop, tap **Matikan** on the card. Vaccines already received stay.
+
+Each child has its own code; the pregnancy code does not work for a child. The Kader sees that vaccines come in automatically, but never the code.
+
 ### Packages: Paket
 - **Paket gizi** shows the packages for each child (**Untuk …**): what is in it, what it is for, that it is free, the locker, and where it is on its way.
 - To collect a package, show the **QR code** or tell the **6-digit code** at the locker.
