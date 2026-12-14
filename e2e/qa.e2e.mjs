@@ -310,7 +310,7 @@ const main = async () => {
   await tc('J1', 'Puskesmas link', 'A check-up sent by the Puskesmas (FHIR) reaches the mother: new-results card, high blood pressure, call the midwife', async () => {
     const D = await open('doctor@nutrisense.id', 'Demo1234!', 'portal');
     await D.go('/facility-portal');
-    await D.field('Kode ibu').fill('NS-7KQ2MP'); await D.field('Sistolik').fill('150'); await D.field('Diastolik').fill('95'); await D.field('DJJ (/menit)').fill('140');
+    await D.field('Kode keluarga').fill('NS-7KQ2MP'); await D.field('Sistolik').fill('150'); await D.field('Diastolik').fill('95'); await D.field('DJJ (/menit)').fill('140');
     await D.text('Kirim ke HP ibu').click(); await D.text('Terkirim ke HP ibu', false).waitFor({ timeout: 15000 }); await D.ctx.close();
     const h = await open('ibu.maria@nutrisense.id', 'Demo1234!', 'mother-sync');
     await h.go(`/pregnancy/${mariaP.id}`); expect(await h.has('Hasil periksa baru masuk'), 'no new-results card');

@@ -364,12 +364,12 @@ await feature('D11', 'Ibu hamil', 'Kunjungan nifas (KF/KN)', 'Postnatal visits (
 });
 
 // =============== E. Integrasi Puskesmas ===============
-await feature('E1', 'Puskesmas', 'Kode ibu dan QR untuk bidan', 'Mother code and QR for the midwife', 'Buka Hasil dari Puskesmas, tekan QR', 'Kode NS-… dan QR tampil', async () => {
+await feature('E1', 'Puskesmas', 'Kode keluarga dan QR untuk bidan', 'Family code and QR for the midwife', 'Buka Hasil dari Puskesmas, tekan QR', 'Kode NS-… dan QR tampil', async () => {
   await M.go(`${P}/puskesmas`); await M.page.getByText('▦ QR').first().click(); await M.wait(1000); expect(await M.has('NS-7KQ2MP'), 'no code'); expect(await M.has('Tunjukkan ke bidan'), 'no QR sheet');
 });
 await feature('E2', 'Puskesmas', 'Kirim hasil periksa dari Puskesmas (portal)', 'Send check-up results from the Puskesmas (portal)', 'Petugas isi kode ibu, berat, LiLA, TD 150/95, Hb, DJJ; Kirim ke HP ibu', 'Terkirim; hasil masuk ke HP ibu dengan TD tinggi ditandai; Kader diberi tahu', async () => {
   const O = await open('officer@nutrisense.id'); current = O; await O.go('/facility-portal');
-  await O.field('Kode ibu').fill('NS-7KQ2MP'); const fill = async (l, v) => O.page.getByLabel(l).last().fill(v);
+  await O.field('Kode keluarga').fill('NS-7KQ2MP'); const fill = async (l, v) => O.page.getByLabel(l).last().fill(v);
   await fill('Berat (kg)', '58.5'); await fill('LiLA (cm)', '23.2'); await fill('Sistolik', '150'); await fill('Diastolik', '95'); await fill('Hb (g/dL)', '10.6'); await fill('DJJ (/menit)', '142');
   await O.text('Kirim ke HP ibu').click(); await O.text('Terkirim ke HP ibu', false).waitFor({ timeout: 15000 }); await O.ctx.close(); current = M;
   const p = (await call('GET', `/api/pregnancies/${mariaP.id}`, null, maria)).json; expect(p.latest_exam?.bp_systolic === 150, JSON.stringify(p.latest_exam?.bp_systolic));
@@ -385,10 +385,10 @@ await feature('E3', 'Puskesmas', 'Terima data HL7 FHIR dari sistem Puskesmas', '
   const a = (await send('demo-puskesmas-baumata-key')).status, b = (await send('demo-puskesmas-baumata-key')).status, c = (await send('wrong-key')).status;
   expect(a === 201 && b === 200 && c === 401, `${a} ${b} ${c}`);
 });
-await feature('E4', 'Puskesmas', 'Matikan dan nyalakan hubungan', 'Switch the link off and on', 'Matikan hubungan ke Puskesmas, lalu nyalakan lagi', 'Hubungan mati lalu aktif dengan kode baru', async () => {
+await feature('E4', 'Puskesmas', 'Matikan dan nyalakan hubungan', 'Switch the link off and on', 'Matikan hubungan ke Puskesmas, lalu nyalakan lagi', 'Hubungan mati lalu aktif lagi; kode keluarga tetap sama karena anak-anak masih memakainya', async () => {
   await M.go(`${P}/puskesmas`); await M.page.mouse.wheel(0, 4000); await M.text('Matikan hubungan ke Puskesmas').click(); await M.text('Ya, matikan').click(); await M.wait(1500);
   let l = (await call('GET', `/api/pregnancies/${mariaP.id}/link`, null, maria)).json; expect(!l.enabled, 'still on');
-  const r = await call('POST', `/api/pregnancies/${mariaP.id}/link`, { enabled: true }, maria); l = r.json; expect(l.enabled && l.code && l.code !== 'NS-7KQ2MP', JSON.stringify(l));
+  const r = await call('POST', `/api/pregnancies/${mariaP.id}/link`, { enabled: true }, maria); l = r.json; expect(l.enabled && l.code === 'NS-7KQ2MP', JSON.stringify(l));
 });
 await M.ctx.close();
 
