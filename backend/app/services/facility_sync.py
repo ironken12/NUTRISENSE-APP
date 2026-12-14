@@ -27,7 +27,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..ai import maternal as M
-from ..models import AncExam, AncVisit, FacilityLinkCode, HealthFacility, MaternalMeasurement, Pregnancy
+from ..models import AncExam, AncVisit, Child, FacilityLinkCode, HealthFacility, MaternalMeasurement, Pregnancy
 from .common import audit, human_date, notify, notify_roles
 
 LOCAL = "https://nutrisense.id/fhir"
@@ -106,24 +106,55 @@ def facility_for_key(db: Session, key: str | None) -> HealthFacility | None:
     return f if f and f.active else None
 
 
-def issue_link_code(db: Session, p: Pregnancy) -> str:
-    """A new code for the pregnancy, never one given out before (to anyone)."""
+# ---------- the family code ----------
+# One code per mother covers her pregnancy and all her children: she shows the same code (and QR) at the antenatal desk
+# and at the immunisation desk. Each use still needs its own consent (pregnancy.facility_sync, child.facility_sync).
+
+def family_code(db: Session, user_id: int, create: bool = True) -> str | None:
+    """The mother's current family code; a new one, never given out before (to anyone), if she has none."""
+    row = db.scalar(select(FacilityLinkCode).where(FacilityLinkCode.user_id == user_id, FacilityLinkCode.revoked_at.is_(None))
+                    .order_by(FacilityLinkCode.id.desc()))
+    if row is not None or not create:
+        return row.code if row else None
     while True:
         code = "NS-" + "".join(secrets.choice(_CODE_CHARS) for _ in range(6))
         if db.scalar(select(FacilityLinkCode.id).where(FacilityLinkCode.code == code)) is None:
             break
-    db.add(FacilityLinkCode(code=code, pregnancy_id=p.id))
-    p.link_code = code
+    db.add(FacilityLinkCode(code=code, user_id=user_id))
+    db.flush()
     return code
 
 
+def release_code(db: Session, code: str | None, keep=()) -> None:
+    """Withdraw `code` once nothing the mother still shares uses it: it stops working at once and stays reserved, so it
+    is never reissued. `keep` are the records being switched off in this same request."""
+    if not code:
+        return
+    db.flush()  # the session does not autoflush: the queries below must see this request's changes
+    skip = {(type(x).__name__, x.id) for x in keep}
+    still = [x for x in db.scalars(select(Pregnancy).where(Pregnancy.link_code == code, Pregnancy.facility_sync.is_(True))).all()
+             if ("Pregnancy", x.id) not in skip]
+    still += [x for x in db.scalars(select(Child).where(Child.link_code == code, Child.facility_sync.is_(True))).all()
+              if ("Child", x.id) not in skip]
+    if still:
+        return
+    row = db.scalar(select(FacilityLinkCode).where(FacilityLinkCode.code == code))
+    if row and row.revoked_at is None:
+        row.revoked_at = datetime.now(timezone.utc)
+        db.flush()
+
+
+def issue_link_code(db: Session, p: Pregnancy) -> str:
+    """Connect the pregnancy: it uses the mother's family code (a new one if she has none)."""
+    p.link_code = family_code(db, p.mother_id)
+    return p.link_code
+
+
 def revoke_link_code(db: Session, p: Pregnancy) -> None:
-    """Consent withdrawn: the code stops working at once, and stays reserved so it is never reissued."""
-    if p.link_code:
-        row = db.scalar(select(FacilityLinkCode).where(FacilityLinkCode.code == p.link_code))
-        if row and row.revoked_at is None:
-            row.revoked_at = datetime.now(timezone.utc)
-    p.link_code = None
+    """Consent withdrawn for the pregnancy: its results are refused at once. The family code itself is withdrawn when
+    nothing else the mother shares (her children's vaccines) uses it; turning it on again then gives a new code."""
+    code, p.link_code = p.link_code, None
+    release_code(db, code, keep=(p,))
 
 
 def normalize_code(code) -> str:
@@ -325,7 +356,8 @@ def _validate(exam: dict) -> None:
 # ---------- store ----------
 def _pregnancy_for(db: Session, link_code: str) -> Pregnancy:
     code = normalize_code(link_code)
-    p = db.scalar(select(Pregnancy).where(Pregnancy.link_code == code))
+    # A family code can also be on an older, delivered pregnancy: the one she still shares, newest first.
+    p = db.scalar(select(Pregnancy).where(Pregnancy.link_code == code).order_by(Pregnancy.facility_sync.desc(), Pregnancy.id.desc()))
     if p is not None and p.facility_sync:
         return p
     if p is not None or db.scalar(select(FacilityLinkCode.id).where(FacilityLinkCode.code == code)) is not None:

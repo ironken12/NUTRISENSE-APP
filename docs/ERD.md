@@ -379,6 +379,7 @@ erDiagram
   pregnancies ||--o{ anc_exams : "pregnancy_id"
   pregnancies |o--o{ facility_link_codes : "pregnancy_id"
   children |o--o{ facility_link_codes : "child_id"
+  users |o--o{ facility_link_codes : "user_id"
   health_facilities |o--o{ children : "linked_facility_id"
   health_facilities ||--o{ child_immunizations : "facility_id"
   children ||--o{ child_immunizations : "child_id"
@@ -395,8 +396,9 @@ erDiagram
   facility_link_codes {
     int id PK
     string code UK "NS-XXXXXX, never reused"
-    int pregnancy_id FK "nullable; one of pregnancy_id, child_id"
-    int child_id FK "nullable"
+    int user_id FK "users, nullable; the mother, for a family code"
+    int pregnancy_id FK "nullable; older single-use codes"
+    int child_id FK "nullable; older single-use codes"
     datetime issued_at
     datetime revoked_at "nullable"
   }
@@ -439,7 +441,7 @@ erDiagram
 | Table | What one row is | Rules |
 |---|---|---|
 | `health_facilities` | A Puskesmas, hospital or midwife practice whose system sends check-ups | Only the SHA-256 hash of its API key is stored (FAC-02) |
-| `facility_link_codes` | Every link code ever issued, for a pregnancy or a child | `code` is unique and never reissued, so a code a facility still holds after the mother revoked it cannot reach another mother (FAC-03). A pregnancy code cannot fill a child's Buku KIA, nor the other way round |
+| `facility_link_codes` | Every link code ever issued. Today each is a mother's **family code** (`user_id`), used by her pregnancy and all her children; older ones belonged to one pregnancy or one child and still work | `code` is unique and never reissued, so a code a facility still holds after the mother revoked it cannot reach another mother (FAC-03). Under a family code, the child is picked by its birth date on the FHIR Patient |
 | `anc_exams` | One check-up received from a facility | Unique on (`facility_id`, `external_id`): a resend updates the row, never duplicates it (FAC-03) |
 | `child_immunizations` | One vaccine dose received from a facility (FHIR Immunization) | Unique on (`facility_id`, `external_id`). A Buku KIA visit (`kia_records`) is marked done only when every vaccine of that visit has arrived, on the date of the last dose. A dose sent as `entered-in-error` is removed and the visit opens again |
 

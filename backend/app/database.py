@@ -41,7 +41,7 @@ _ADDED_COLUMNS = {
     "pregnancy_danger_reports": {"client_uuid": "VARCHAR(64)", "contacted_at": "TIMESTAMP WITH TIME ZONE", "contacted_by_id": "INTEGER",
                                  "outcome": "VARCHAR(24)", "outcome_at": "TIMESTAMP WITH TIME ZONE", "outcome_by_id": "INTEGER"},
     "kia_records": {"facility_id": "INTEGER"},
-    "facility_link_codes": {"child_id": "INTEGER"},
+    "facility_link_codes": {"child_id": "INTEGER", "user_id": "INTEGER"},
     "pregnancies": {"birth_info": "JSON", "facility_sync": "BOOLEAN DEFAULT FALSE", "link_code": "VARCHAR(12)",
                     "linked_facility_id": "INTEGER", "last_sync_at": "TIMESTAMP WITH TIME ZONE"},
 }

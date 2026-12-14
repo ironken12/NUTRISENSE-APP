@@ -336,8 +336,9 @@ def seed_if_empty(db: Session) -> bool:
     db.flush()
     # Maria is connected to Puskesmas Baumata: her K1 and K2 came from its system.
     pkm = facilities["puskesmas-baumata"]
+    # One family code for her pregnancy and her children: she shows the same code at every desk.
     maria_p.facility_sync, maria_p.link_code, maria_p.linked_facility_id = True, "NS-7KQ2MP", pkm.id
-    db.add(FacilityLinkCode(code="NS-7KQ2MP", pregnancy_id=maria_p.id))
+    db.add(FacilityLinkCode(code="NS-7KQ2MP", user_id=maria.id))
     for n, w, bp, weight, muac, hb, tfu, fhr, td, iron in ((1, 9, (110, 70), 52.0, 23.2, 11.2, None, None, "TT1", 30),
                                                            (2, 18, (118, 76), 54.5, 22.8, 10.4, 17.0, 142, "TT2", 30)):
         on = maria_p.hpht + timedelta(weeks=w)
@@ -348,10 +349,11 @@ def seed_if_empty(db: Session) -> bool:
     for v in db.scalars(select(AncVisit).where(AncVisit.pregnancy_id == maria_p.id)).all():
         v.place = pkm.name[:40]
     maria_p.last_sync_at = datetime.combine(maria_p.hpht + timedelta(weeks=18), datetime.min.time(), tzinfo=timezone.utc)
-    # Adel's Buku KIA is connected to Puskesmas Baumata too: her vaccines came from its system (FHIR Immunization), nobody
-    # ticked them by hand.
-    c1.facility_sync, c1.link_code, c1.linked_facility_id = True, "NS-AD4K2M", pkm.id
-    db.add(FacilityLinkCode(code="NS-AD4K2M", child_id=c1.id))
+    # Her children's vaccines are shared too (one consent for all her children). Adel's came from Puskesmas Baumata's
+    # system (FHIR Immunization): nobody ticked them by hand. Budi's earlier ones were recorded by the Kader.
+    for kid in (c1, c2):
+        kid.facility_sync, kid.link_code = True, "NS-7KQ2MP"
+    c1.linked_facility_id = pkm.id
     last = None
     for rec in db.scalars(select(KiaRecord).where(KiaRecord.child_id == c1.id, KiaRecord.item_key.like("imm_%"))).all():
         for v in vaccine_sync.VISIT_VACCINES[rec.item_key]:

@@ -457,7 +457,9 @@ class FacilityLinkCode(Base):
     __tablename__ = "facility_link_codes"
     id: Mapped[int] = mapped_column(primary_key=True)
     code: Mapped[str] = mapped_column(String(12), unique=True)
-    # A code belongs to a pregnancy (check-ups) or to a child (vaccines); never both.
+    # A family code belongs to the mother (user_id) and covers her pregnancy and all her children, so she shows one
+    # code everywhere. Older codes belonged to one pregnancy or one child; they still work.
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True, nullable=True)
     pregnancy_id: Mapped[int | None] = mapped_column(ForeignKey("pregnancies.id"), index=True, nullable=True)
     child_id: Mapped[int | None] = mapped_column(ForeignKey("children.id"), index=True, nullable=True)
     issued_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)

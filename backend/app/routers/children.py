@@ -12,6 +12,7 @@ from ..deps import OVERSIGHT, get_child, get_current_user, lang_of, require_role
 from ..models import Child, GrowthMeasurement, Region, RiskAssessment, SymptomReport, User
 from ..schemas import ChildIn, ChildUpdateIn, MeasurementIn, SymptomIn, SyncBatchIn
 from ..services.assessment import run_assessment
+from ..services import facility_sync as FS, vaccine_sync as VS
 from ..services.common import audit, find_by_phone, has_consent, notify_roles
 
 router = APIRouter(prefix="/api", tags=["children & growth"])
@@ -74,6 +75,8 @@ def create_child(body: ChildIn, user: User = Depends(get_current_user), db: Sess
                   household_under5=body.household_under5, household_assets=body.household_assets)
     db.add(child)
     db.flush()
+    if VS.family_is_connected(db, caregiver.id):  # her consent covers children registered later
+        child.facility_sync, child.link_code = True, FS.family_code(db, caregiver.id)
     audit(db, user, "create_child", "child", child.id)
     db.commit()
     db.refresh(child)

@@ -181,7 +181,9 @@ export default function KiaScreen() {
           <Text style={{ color: colors.muted, fontSize: 12.5, marginTop: 6 }}>{t('kiaBulkNote')}</Text>
         </Card>
       )}
-      {caregiver && <Text style={{ color: colors.inkSoft, fontSize: 13.5, marginBottom: 12, marginHorizontal: 4 }}>👩‍⚕️ {t('kiaHelpers')}</Text>}
+      {caregiver && !s.sync?.enabled && (
+        <Text style={{ color: colors.inkSoft, fontSize: 13.5, marginBottom: 12, marginHorizontal: 4 }}>👩‍⚕️ {t('kiaHelpers')}</Text>
+      )}
       <VaccineSyncCard childId={id} sync={s.sync} caregiver={caregiver} onChanged={q.reload} />
 
       <Section title={`💉 ${t('immunization')}`} right={<Text style={{ color: colors.muted, fontSize: 13 }}>{doneCount(s.immunization)}</Text>} />

@@ -199,6 +199,8 @@ export interface ChildLink {
   facility: string | null;
   last_sync_at: string | null;
   code?: string | null;
+  /** First names of all the mother's children: one consent covers them all. */
+  children?: string[];
 }
 
 export interface KiaSchedule {

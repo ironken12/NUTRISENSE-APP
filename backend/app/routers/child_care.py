@@ -86,23 +86,26 @@ def child_link(child_id: int, user: User = Depends(get_current_user), db: Sessio
     child = get_child(child_id, db, user)
     out = _link(db, child)
     out["code"] = child.link_code if child.facility_sync and user.id == child.caregiver_id else None  # only the mother sees it
+    out["children"] = [c.name.split(" ")[0] for c in db.scalars(select(Child).where(Child.caregiver_id == child.caregiver_id)
+                                                                 .order_by(Child.birth_date)).all()]
     return out
 
 
 @router.post("/children/{child_id}/link")
 def set_child_link(child_id: int, body: _LinkIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """The mother's consent: allow the Puskesmas to send her child's vaccines. Off stops the code at once; on again gives a
-    new code, so an old code that was shared can no longer be used."""
+    """The mother's consent: allow the Puskesmas to send her children's vaccines, with her family code (the same code as
+    for her pregnancy). One consent covers all her children, and children registered later. Off stops it for all of
+    them at once; the family code itself is withdrawn when nothing else uses it, so turning on again gives a new one."""
     child = get_child(child_id, db, user)
     if user.id != child.caregiver_id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the child's parent can connect the Buku KIA to a health facility")
-    if body.enabled and not child.facility_sync:
-        VS.issue_code(db, child)
-    elif not body.enabled:
-        VS.revoke_code(db, child)
-    child.facility_sync = body.enabled
-    db.add(Consent(user_id=user.id, child_id=child.id, scope="facility_sync_kia", granted=body.enabled))
-    audit(db, user, "facility_link_kia", "child", child.id, enabled=body.enabled)
+    if body.enabled:
+        VS.connect_family(db, user.id)
+    else:
+        VS.disconnect_family(db, user.id)
+    for c in db.scalars(select(Child).where(Child.caregiver_id == user.id)).all():
+        db.add(Consent(user_id=user.id, child_id=c.id, scope="facility_sync_kia", granted=body.enabled))
+    audit(db, user, "facility_link_kia", "child", child.id, enabled=body.enabled, family=True)
     db.commit()
     return child_link(child_id, user, db)
 

@@ -146,12 +146,12 @@ Your Kader and health workers can see the results, but never your code. Doctors 
 
 ### Vaccines from the Puskesmas: Vaksin langsung dari Puskesmas
 Your child's vaccines can also come into the Buku KIA by themselves.
-1. Open the child's page → **Buku KIA**. On the **Vaksin langsung dari Puskesmas** card, read the consent and tap **Ya, sambungkan**.
-2. You get a code for this child. Show it once at the immunisation desk: tap **Tunjukkan QR di meja imunisasi**.
+1. Open a child's page → **Buku KIA**. On the **Vaksin langsung dari Puskesmas** card, read the consent and tap **Ya, sambungkan**. This covers all your children, also those you add later.
+2. You get your **family code**: one code for you and all your children, the same as for your pregnancy. Show it at the immunisation desk: tap **Tunjukkan QR di meja imunisasi**.
 3. After each immunisation the Puskesmas system sends the vaccines. A visit is ticked when all its vaccines have arrived, with "dari Puskesmas … · otomatis". Until then the row shows which ones arrived and which are still awaited.
-4. To stop, tap **Matikan** on the card. Vaccines already received stay.
+4. Once vaccines come in, the card becomes one line, "✓ Vaksin masuk otomatis", with **Kode keluarga** to show the code again. To stop, tap **Matikan**: it stops for all your children. Vaccines already received stay.
 
-Each child has its own code; the pregnancy code does not work for a child. The Kader sees that vaccines come in automatically, but never the code.
+The Kader sees that vaccines come in automatically, but never the code.
 
 ### Packages: Paket
 - **Paket gizi** shows the packages for each child (**Untuk …**): what is in it, what it is for, that it is free, the locker, and where it is on its way.

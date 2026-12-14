@@ -1,5 +1,5 @@
 import { CameraView } from 'expo-camera';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 
 import { visitTitle } from '../components/FacilityLink';
@@ -59,6 +59,24 @@ function VaccineForm({ toggle }: { toggle: React.ReactNode }) {
   const [done, setDone] = useState<{ child_name: string; facility: string; given_at: string; vaccines: string[]; completed: string[] } | null>(null);
   const fac = facility ?? facs.data?.[0]?.id ?? null;
   const codeOk = code.replace(/^NS-?/i, '').replace(/\s/g, '').length >= 6;
+  // One family code can cover several children: the desk picks the child in front of it. Both are kept per code, so a
+  // new code starts with no list and no pick.
+  type Kid = { id: number; name: string; birth_date: string };
+  const [family, setFamily] = useState<{ code: string; kids: Kid[] } | null>(null);
+  const [pick, setPick] = useState<{ code: string; id: number } | null>(null);
+  const kids = family && family.code === code ? family.kids : null;
+  const kid = pick && pick.code === code ? pick.id : kids?.length === 1 ? kids[0].id : null;
+  const setKid = (id: number | null) => setPick(id === null ? null : { code, id });
+  useEffect(() => {
+    if (!codeOk) return;
+    let live = true;
+    api<Kid[]>(`/api/facility-portal/family/${encodeURIComponent(code.trim())}`)
+      .then((k) => live && setFamily({ code, kids: k }))
+      .catch(() => live && setFamily({ code, kids: [] }));
+    return () => {
+      live = false;
+    };
+  }, [code, codeOk]);
   const ageLbl = (m: number) => (m === 0 ? (lang === 'id' ? 'Lahir' : 'Birth') : `${m} ${lang === 'id' ? 'bln' : 'mo'}`);
   const toggleV = (c: string) => setPicked((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
 
@@ -68,15 +86,17 @@ function VaccineForm({ toggle }: { toggle: React.ReactNode }) {
     const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= localDate();
     setDateError(dateOk ? null : date > localDate() ? t('portalErrFuture') : t('portalErrDate'));
     if (!picked.length) setError(t('portalErrVaxNone'));
-    if (!codeOk || !dateOk || !picked.length || !fac) return;
+    else if (codeOk && kids && kids.length > 1 && !kid) setError(t('portalErrPickChild'));
+    if (!codeOk || !dateOk || !picked.length || !fac || (kids && kids.length > 1 && !kid)) return;
     setBusy(true);
     try {
-      setDone(await api('/api/facility-portal/immunization', { body: { facility_id: fac, link_code: code.trim(), given_at: date, vaccines: picked } }));
+      setDone(await api('/api/facility-portal/immunization', { body: { facility_id: fac, link_code: code.trim(), given_at: date, vaccines: picked, child_id: kid } }));
     } catch (e) {
       if (e instanceof NetworkError) setError(t('portalErrSignal'));
       else if (e instanceof ApiError && e.status === 404) setCodeError(t('portalErrNotFound'));
       else if (e instanceof ApiError && e.status === 403) setError(t('portalErrVaxConsent'));
       else if (e instanceof ApiError && /pregnancy/i.test(e.message)) setCodeError(t('portalErrVaxCode'));
+      else if (e instanceof ApiError && /covers \d+ children/i.test(e.message)) setError(t('portalErrPickChild'));
       else if (e instanceof ApiError && /(birth|future|today)/i.test(e.message)) setDateError(t('portalErrVaxDate'));
       else setError(t('portalErrFallback'));
     } finally {
@@ -115,6 +135,7 @@ function VaccineForm({ toggle }: { toggle: React.ReactNode }) {
             setDone(null);
             setCode('');
             setPicked([]);
+            setKid(null);
           }}
         />
       </Screen>
@@ -134,7 +155,18 @@ function VaccineForm({ toggle }: { toggle: React.ReactNode }) {
             <Chip key={f.id} label={f.name.replace('RSUD Prof. Dr. ', 'RSUD ')} selected={fac === f.id} onPress={() => setFacility(f.id)} />
           ))}
         </View>
-        <Field label={t('portalChildCode')} value={code} onChangeText={(x) => { setCode(x.toUpperCase()); setCodeError(null); }} autoCapitalize="characters" placeholder={`${t('eg')} NS-AD4K2M`} error={codeError} />
+        <Field label={t('portalChildCode')} value={code} onChangeText={(x) => { setCode(x.toUpperCase()); setCodeError(null); }} autoCapitalize="characters" placeholder={`${t('eg')} NS-7KQ2MP`} error={codeError} />
+        {kids && kids.length === 0 && <Text style={{ color: statusColor.action.fg, marginBottom: 8 }}>{t('portalNoKids')}</Text>}
+        {kids && kids.length > 0 && (
+          <>
+            <Text style={{ fontWeight: '700', marginBottom: 6 }}>{t('portalPickChild')}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+              {kids.map((k) => (
+                <Chip key={k.id} label={`${k.name} · ${t('portalBorn')} ${formatDate(k.birth_date, lang)}`} selected={kid === k.id} onPress={() => setKid(k.id)} />
+              ))}
+            </View>
+          </>
+        )}
         <Field label={t('portalVaxDate')} value={date} onChangeText={(x) => { setDate(x); setDateError(null); }} keyboardType="numbers-and-punctuation" error={dateError} />
       </Card>
       <Card>

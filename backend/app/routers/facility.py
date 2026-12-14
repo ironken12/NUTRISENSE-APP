@@ -149,8 +149,8 @@ def receive_fhir(bundle=Depends(_read_bundle), authorization: str | None = Heade
 def _receive_vaccines(db: Session, facility: HealthFacility, bundle) -> JSONResponse:
     """A Bundle of Immunization: the child's vaccines, filled into the digital Buku KIA."""
     try:
-        code, doses = VS.parse_bundle(bundle)
-        out = VS.ingest(db, facility, code, doses)
+        code, doses, who = VS.parse_bundle(bundle)
+        out = VS.ingest(db, facility, code, doses, who=who)
         db.commit()
     except FS.SyncError as e:
         db.rollback()
@@ -167,6 +167,7 @@ def _receive_vaccines(db: Session, facility: HealthFacility, bundle) -> JSONResp
 class PortalVaccineIn(BaseModel):
     facility_id: int
     link_code: str = Field(min_length=4, max_length=12)
+    child_id: int | None = None  # which child under a family code (from /facility-portal/family/{code})
     given_at: date | None = None
     vaccines: list[str] = Field(min_length=1, max_length=8)  # codes from VS.VACCINES, e.g. "dpt-hb-hib-1"
     performer: str | None = Field(default=None, max_length=120)
@@ -187,9 +188,12 @@ def portal_immunization(body: PortalVaccineIn, user: User = Depends(require_role
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Unknown vaccine code(s): {', '.join(unknown)}")
     on = body.given_at or date.today()
     doses = [{"code": v, "given_at": on, "performer": body.performer, "external_id": f"portal-{token_hex(6)}"} for v in dict.fromkeys(body.vaccines)]
+    # The desk knows the child in front of it; the Bundle carries its birth date and name, as a SIMPUS would.
+    kid = db.get(Child, body.child_id) if body.child_id else None
     try:
-        code, parsed = VS.parse_bundle(VS.build_bundle(FS.normalize_code(body.link_code), doses, facility))
-        out = VS.ingest(db, facility, code, parsed, actor=user)
+        bundle = VS.build_bundle(FS.normalize_code(body.link_code), doses, facility, kid.birth_date if kid else None, kid.name if kid else None)
+        code, parsed, who = VS.parse_bundle(bundle)
+        out = VS.ingest(db, facility, code, parsed, actor=user, who=who)
     except FS.SyncError as e:
         db.rollback()
         raise HTTPException(e.status, str(e))
@@ -197,6 +201,20 @@ def portal_immunization(body: PortalVaccineIn, user: User = Depends(require_role
     child: Child = out["child"]
     return {"child_name": child.name, "facility": facility.name, "given_at": on.isoformat(),
             "vaccines": [VS.VACCINES[v][1] for v in dict.fromkeys(body.vaccines)], "completed": out["completed"]}
+
+
+@router.get("/facility-portal/family/{code}")
+def portal_family(code: str, user: User = Depends(require_roles("doctor", "officer", "admin")), db: Session = Depends(get_db)):
+    """Demo of the desk: the children a family code covers (first name and birth date), so the midwife picks the child
+    in front of her. A SIMPUS already knows its patient and sends the birth date instead."""
+    settings = get_settings()
+    if settings.environment == "production" and not settings.allow_demo:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not found")
+    kids = db.scalars(select(Child).where(Child.link_code == FS.normalize_code(code), Child.facility_sync.is_(True))
+                      .order_by(Child.birth_date)).all()
+    if not kids:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No child shares vaccines with this code")
+    return [{"id": c.id, "name": c.name.split(" ")[0], "birth_date": c.birth_date.isoformat(), "sex": c.sex} for c in kids]
 
 
 @router.get("/facility-portal/vaccines")

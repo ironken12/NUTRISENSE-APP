@@ -21,7 +21,7 @@ In short: after each check-up, your system sends one FHIR R4 `Bundle` with an HT
 
 ## 1. How it works
 
-1. **The mother gives consent.** In the NutriSense app she opens *Kehamilan* and turns on *Hubungkan ke Puskesmas*. The app shows her a **link code** such as `NS-7KQ2MP`.
+1. **The mother gives consent.** In the NutriSense app she opens *Kehamilan* and turns on *Hubungkan ke Puskesmas*. The app shows her a **link code** such as `NS-7KQ2MP`. It is her **family code**: the same code also brings her children's vaccines (section 12), so she shows one code at every desk.
 2. **She shows the code at the check-up.** The midwife types it into your system once, as an identifier on the mother's patient record. The code identifies her pregnancy in NutriSense without her NIK, phone number or name.
 3. **Your system sends the check-up.** After the visit, it sends a Bundle with the mother's `Patient` (carrying the code), the visit (`Encounter`) and the measurements (`Observation`s).
 4. **NutriSense stores it.** It does these things:
@@ -432,13 +432,17 @@ Two ways forward:
 After a child is immunised at the Puskesmas or Posyandu, your system can send the doses to the same endpoint, and they
 fill in the child's digital Buku KIA. The mother does not tick anything.
 
-**Consent and the code.** On the child's Buku KIA page the mother taps "Ya, sambungkan". She then has a code for that
-child (`NS-XXXXXX`, with a QR), shown once at the immunisation desk. A child's code is not the pregnancy code: a
-pregnancy code sent with an `Immunization` is refused (422), and the other way round. When she switches it off, the
-code stops working at once (403).
+**Consent and the family code.** On a child's Buku KIA page the mother taps "Ya, sambungkan". One consent covers all her
+children, and children she registers later. She uses her **family code** (`NS-XXXXXX`, with a QR): the same code as
+for her pregnancy, if she shares that too. When she switches vaccines off, the code stops working for every child at
+once (403), but still works for her pregnancy if that is shared. The code itself is withdrawn when nothing uses it, and
+she gets a new one if she switches it on again.
 
-**The Bundle.** One `Patient` (the child, with the code as identifier, exactly as in section 4) and one or more
-`Immunization`s, each pointing to that Patient. Same endpoint, same API key.
+**The Bundle.** One `Patient` (the child, with the family code as identifier, exactly as in section 4) and one or more
+`Immunization`s, each pointing to that Patient. Same endpoint, same API key. Because one code covers the whole family,
+send the child's **`Patient.birthDate`** (your system has it): it picks the child. Add `Patient.name` for twins. A
+birth date that fits none of the children is refused (404), so a mistyped code never fills in another child's book.
+For a family with one child, the birth date may be left out.
 
 ```json
 {
@@ -447,7 +451,9 @@ code stops working at once (403).
   "entry": [
     { "fullUrl": "urn:uuid:2aef7927-f30c-4046-a3eb-f4b640e40328",
       "resource": { "resourceType": "Patient",
-                    "identifier": [{ "system": "https://nutrisense.id/fhir/link-code", "value": "NS-AD4K2M" }] } },
+                    "identifier": [{ "system": "https://nutrisense.id/fhir/link-code", "value": "NS-7KQ2MP" }],
+                    "name": [{ "text": "Budi Fanggidae" }],
+                    "birthDate": "2024-06-14" } },
     { "fullUrl": "urn:uuid:554d79e3-f11a-4597-9f99-19fbe2e003c3",
       "resource": { "resourceType": "Immunization",
                     "id": "SIMPUS-BMT-IMM-0412",
@@ -494,10 +500,11 @@ with `entered-in-error`, the visit opens again. The mother gets a notification w
 **Answers.** `201` when at least one new dose was stored, `200` for a resend or removal. The `OperationOutcome` text
 lists the doses stored and the visits now complete. Errors are the same as in section 6.
 
-**Testing.** The demo child Adel (`ibu.maria@nutrisense.id`) is linked with `NS-AD4K2M`; her vaccines came from
-Puskesmas Baumata. In the app, a doctor or health officer can send doses from **Profil → Portal Puskesmas (demo) →
-Imunisasi anak**, which builds this same Bundle and sends it through the same checks.
+**Testing.** The demo mother Maria (`ibu.maria@nutrisense.id`) shares her pregnancy and both children with the family
+code `NS-7KQ2MP`; Adel's vaccines came from Puskesmas Baumata. In the app, a doctor or health officer can send doses
+from **Profil → Portal Puskesmas (demo) → Imunisasi anak**: after the code is typed it lists the children (first name
+and birth date), the midwife picks one, and it builds this same Bundle and sends it through the same checks.
 
 **SATUSEHAT.** `Immunization` is a SATUSEHAT resource too. A facility that already reports immunisations there can send
-the same resource here with the child's code on the Patient. Mapping the codes above to the KFA vaccine codes SATUSEHAT
+the same resource here with the family code on the Patient. Mapping the codes above to the KFA vaccine codes SATUSEHAT
 uses is still to be done.

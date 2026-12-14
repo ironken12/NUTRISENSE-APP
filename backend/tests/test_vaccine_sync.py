@@ -3,6 +3,7 @@ from datetime import date, timedelta
 
 from app.services import facility_sync as FS
 from app.services import vaccine_sync as VS
+from tests.test_facility import _mother
 
 KEY = {"Authorization": "Bearer demo-puskesmas-oesapa-key"}
 FHIR = "/api/integrations/fhir"
@@ -12,15 +13,16 @@ class _Facility:  # build_bundle only reads the name
     name = "Puskesmas Oesapa"
 
 
-def _bundle(code, *doses):
-    """doses: (immunization id, vaccine code, date)."""
-    return VS.build_bundle(code, [{"external_id": i, "code": c, "given_at": d} for i, c, d in doses], _Facility)
+def _bundle(code, *doses, born=None, name=None):
+    """doses: (immunization id, vaccine code, date). `born` picks the child under a family code."""
+    return VS.build_bundle(code, [{"external_id": i, "code": c, "given_at": d} for i, c, d in doses], _Facility, born, name)
 
 
-def _baby(client, auth, months=3):
-    h = auth("ibu.sarah@nutrisense.id")
+def _baby(client, auth, months=3, who=None, name="Vaksin Test"):
+    """A new family (a mother registered by the Kader) with one child, so each test has its own family code."""
+    h = auth(who) if who else _mother(client, auth)[0]
     birth = date.today() - timedelta(days=int(months * 30.44))
-    r = client.post("/api/children", headers=h, json={"name": "Vaksin Test", "sex": "female", "birth_date": birth.isoformat()})
+    r = client.post("/api/children", headers=h, json={"name": name, "sex": "female", "birth_date": birth.isoformat()})
     assert r.status_code == 201, r.text
     return h, r.json()["id"], birth
 
@@ -31,7 +33,8 @@ def _kia(client, h, cid):
 
 def test_mother_turns_sync_on_and_only_she_sees_the_code(client, auth):
     h, cid, _ = _baby(client, auth)
-    assert client.get(f"/api/children/{cid}/link", headers=h).json() == {"enabled": False, "facility": None, "last_sync_at": None, "code": None}
+    first = client.get(f"/api/children/{cid}/link", headers=h).json()
+    assert first["enabled"] is False and first["code"] is None and "Vaksin" in first["children"]
     link = client.post(f"/api/children/{cid}/link", headers=h, json={"enabled": True}).json()
     assert link["enabled"] and link["code"].startswith("NS-")
     # Staff who can see the child never get the code; others cannot see the link at all.
@@ -84,13 +87,11 @@ def test_bad_or_unallowed_vaccine_messages_are_refused(client, auth):
     assert r.status_code == 422 and "Vaksin X" in r.json()["issue"][0]["diagnostics"]
     assert client.post(FHIR, headers=KEY, json=_bundle(code, ("X1", "hb0", birth - timedelta(days=3)))).status_code == 422
     assert client.post(FHIR, headers=KEY, json=_bundle("NS-ZZZZZZ", ("X1", "hb0", on))).status_code == 404
-    # A pregnancy code cannot fill a child's book.
-    assert client.post(FHIR, headers=KEY, json=_bundle("NS-7KQ2MP", ("X1", "hb0", on))).status_code == 422
-    # The same Immunization id cannot be moved to another child.
-    assert client.post(FHIR, headers=KEY, json=_bundle(code, ("SAME-1", "hb0", on))).status_code == 201
-    h2, cid2, birth2 = _baby(client, auth)
+    # The same Immunization id cannot be moved to another child (another family).
+    assert client.post(FHIR, headers=KEY, json=_bundle(code, ("SAME-1", "hb0", on), born=birth)).status_code == 201
+    h2, cid2, birth2 = _baby(client, auth, who="ibu.maria@nutrisense.id", name="Lain Test")
     code2 = client.post(f"/api/children/{cid2}/link", headers=h2, json={"enabled": True}).json()["code"]
-    assert client.post(FHIR, headers=KEY, json=_bundle(code2, ("SAME-1", "hb0", birth2 + timedelta(days=5)))).status_code == 409
+    assert client.post(FHIR, headers=KEY, json=_bundle(code2, ("SAME-1", "hb0", birth2 + timedelta(days=5)), born=birth2)).status_code == 409
     # Consent withdrawn: the old code stops at once.
     client.post(f"/api/children/{cid}/link", headers=h, json={"enabled": False})
     assert client.post(FHIR, headers=KEY, json=_bundle(code, ("X2", "bcg", on))).status_code == 403
@@ -115,7 +116,7 @@ def test_demo_portal_sends_vaccines_and_seeded_child_came_from_the_puskesmas(cli
     rows = _kia(client, m, adel["id"])
     done = [r for r in rows.values() if r["status"] == "done"]
     assert done and all(r["from_facility"] == "Puskesmas Baumata" for r in done)
-    assert client.get(f"/api/children/{adel['id']}/link", headers=m).json()["code"] == "NS-AD4K2M"
+    assert client.get(f"/api/children/{adel['id']}/link", headers=m).json()["code"] == "NS-7KQ2MP"
 
 
 def test_vaccine_codes_cover_the_buku_kia():
@@ -124,3 +125,43 @@ def test_vaccine_codes_cover_the_buku_kia():
     assert VS.vaccine_code({"coding": [{"system": VS.VACCINE_SYSTEM, "code": "ipv-2"}]}) == "ipv-2"
     assert VS.vaccine_code({"text": "Influenza"}) is None
     assert FS.normalize_code("ns ad4k2m") == "NS-AD4K2M"
+
+
+def test_one_family_code_for_the_pregnancy_and_every_child(client, auth):
+    """Maria shows one code everywhere: her check-ups and both children's vaccines arrive with NS-7KQ2MP."""
+    m = auth("ibu.maria@nutrisense.id")
+    kids = {c["name"].split(" ")[0]: c for c in client.get("/api/children", headers=m).json()}
+    adel, budi = kids["Adel"], kids["Budi"]
+    assert client.get(f"/api/children/{budi['id']}/link", headers=m).json()["code"] == "NS-7KQ2MP"
+    preg = client.get("/api/pregnancies", headers=m).json()[0]
+    assert client.get(f"/api/pregnancies/{preg['id']}/link", headers=m).json()["code"] == "NS-7KQ2MP"
+    # Two children under one code: the birth date picks the child; without it, a clear refusal.
+    on = date.today() - timedelta(days=3)
+    r = client.post(FHIR, headers=KEY, json=_bundle("NS-7KQ2MP", ("FAM-1", "pcv-3", on)))
+    assert r.status_code == 422 and "birthDate" in r.json()["issue"][0]["diagnostics"]
+    wrong = date.fromisoformat(budi["birth_date"]) - timedelta(days=1)
+    assert client.post(FHIR, headers=KEY, json=_bundle("NS-7KQ2MP", ("FAM-1", "pcv-3", on), born=wrong)).status_code == 404
+    r = client.post(FHIR, headers=KEY, json=_bundle("NS-7KQ2MP", ("FAM-1", "pcv-3", on), born=date.fromisoformat(budi["birth_date"])))
+    assert r.status_code == 201, r.text
+    assert _kia(client, m, budi["id"])["imm_12"]["from_facility"] == "Puskesmas Oesapa"
+    assert _kia(client, m, adel["id"])["imm_12"].get("from_facility") != "Puskesmas Oesapa"
+    # The portal lists the children the code covers, and sends for the one picked.
+    doc = auth("doctor@nutrisense.id")
+    fam = client.get("/api/facility-portal/family/ns 7kq2mp", headers=doc).json()
+    assert {"Adel", "Budi"} <= {k["name"] for k in fam} and all("birth_date" in k for k in fam)
+    sent = client.post("/api/facility-portal/immunization", headers=doc, json={
+        "facility_id": client.get("/api/facilities", headers=doc).json()[0]["id"], "link_code": "NS-7KQ2MP",
+        "child_id": budi["id"], "vaccines": ["campak-rubela-2"], "given_at": on.isoformat()})
+    assert sent.status_code == 201 and sent.json()["child_name"].startswith("Budi")
+    # A new child joins the family link (one consent for all children, also those registered later).
+    r = client.post("/api/children", headers=m, json={"name": "Bayi Baru", "sex": "male", "birth_date": (date.today() - timedelta(days=10)).isoformat()})
+    new = r.json()["id"]
+    assert client.get(f"/api/children/{new}/link", headers=m).json()["code"] == "NS-7KQ2MP"
+    # Switching vaccines off stops them for every child, but the code still works for her pregnancy.
+    client.post(f"/api/children/{adel['id']}/link", headers=m, json={"enabled": False})
+    assert all(not client.get(f"/api/children/{k}/link", headers=m).json()["enabled"] for k in (adel["id"], budi["id"], new))
+    born = date.fromisoformat(budi["birth_date"])
+    assert client.post(FHIR, headers=KEY, json=_bundle("NS-7KQ2MP", ("FAM-2", "campak-rubela-2", on), born=born)).status_code == 403
+    assert client.get(f"/api/pregnancies/{preg['id']}/link", headers=m).json()["code"] == "NS-7KQ2MP"
+    # On again: the same family code, as it never stopped (her pregnancy still uses it).
+    assert client.post(f"/api/children/{budi['id']}/link", headers=m, json={"enabled": True}).json()["code"] == "NS-7KQ2MP"

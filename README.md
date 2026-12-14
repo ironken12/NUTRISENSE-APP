@@ -250,7 +250,7 @@ A pregnant mother's check-ups at the Puskesmas or hospital can reach her app aut
 - **Facility keys:** `python -m app.cli facility-add "Puskesmas X"`. The demo data has test keys such as `demo-puskesmas-baumata-key`.
 - **Simulator:** `python scripts/send_checkup.py --bp 150/95 --hb 10.2` pretends to be a Puskesmas system.
 
-**A child's vaccines** come in the same way. On the child's Buku KIA page the mother turns on *Vaksin langsung dari Puskesmas* and gets a code for that child (Adel's demo code is `NS-AD4K2M`). The facility sends FHIR `Immunization` resources to the same endpoint; a Buku KIA visit is ticked when all its vaccines have arrived, shown as "dari Puskesmas … · otomatis".
+**A child's vaccines** come in the same way. On a child's Buku KIA page the mother turns on *Vaksin langsung dari Puskesmas* once for all her children. She keeps **one family code** for her pregnancy and her children (Maria's demo code is `NS-7KQ2MP`). The facility sends FHIR `Immunization` resources to the same endpoint, with the child's birth date on the Patient to pick the child; a Buku KIA visit is ticked when all its vaccines have arrived, shown as "dari Puskesmas … · otomatis".
 
 The guide for facility IT staff and SIMPUS vendors covers the message format, codes, errors and security: **[docs/FACILITY_INTEGRATION.md](docs/FACILITY_INTEGRATION.md)**.
 

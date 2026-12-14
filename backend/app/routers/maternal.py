@@ -19,6 +19,7 @@ from ..schemas import MeasurementIn, MotherRegisterIn
 from ..security import hash_password
 from ..services.assessment import run_assessment
 from ..services.common import audit, find_by_phone, human_date, has_consent, normalize_phone, notify, notify_roles
+from ..services import facility_sync as FS, vaccine_sync as VS
 from ..services.facility_sync import exam_view
 from ..services.local import facility
 from .family import ROLE_LABEL
@@ -542,6 +543,8 @@ def record_birth(pid: int, body: BirthIn, user: User = Depends(get_current_user)
                   birth_weight_kg=body.birth_weight_kg, birth_length_cm=body.birth_length_cm, birth_gestational_weeks=weeks)
     db.add(child)
     db.flush()
+    if VS.family_is_connected(db, p.mother_id):  # her consent for her children's vaccines covers the new baby (HB0)
+        child.facility_sync, child.link_code = True, FS.family_code(db, p.mother_id)
     from .children import _record_measurement
 
     m, _ = _record_measurement(db, child, MeasurementIn(measured_at=born, weight_kg=body.birth_weight_kg, height_cm=body.birth_length_cm,

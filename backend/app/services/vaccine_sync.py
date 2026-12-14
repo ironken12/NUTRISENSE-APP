@@ -17,7 +17,6 @@ Vaccine codes: a NutriSense code system with one code per Buku KIA dose (``dpt-h
 from __future__ import annotations
 
 import re
-import secrets
 import uuid
 from datetime import date, datetime, timedelta, timezone
 
@@ -27,7 +26,8 @@ from sqlalchemy.orm import Session
 from ..ai import kia
 from ..models import Child, ChildImmunization, FacilityLinkCode, HealthFacility, KiaRecord
 from .common import audit, notify
-from .facility_sync import (_CODE_CHARS, _FHIR_ID, FACILITY_TZ, LINK_SYSTEM, LOCAL, MAX_ENTRIES, SyncError, _codings, _dict,
+from . import facility_sync as FS
+from .facility_sync import (_FHIR_ID, FACILITY_TZ, LINK_SYSTEM, LOCAL, MAX_ENTRIES, SyncError, _codings, _dict,
                             _list, _points_to, normalize_code)
 
 VACCINE_SYSTEM = f"{LOCAL}/CodeSystem/kia-vaccine"
@@ -59,38 +59,59 @@ def vaccine_code(concept) -> str | None:
     return None
 
 
-# ---------- the mother's code for her child ----------
-def issue_code(db: Session, child: Child) -> str:
-    """A new code for the child, never one given out before (to anyone, pregnancy codes included)."""
-    while True:
-        code = "NS-" + "".join(secrets.choice(_CODE_CHARS) for _ in range(6))
-        if db.scalar(select(FacilityLinkCode.id).where(FacilityLinkCode.code == code)) is None:
-            break
-    db.add(FacilityLinkCode(code=code, child_id=child.id))
-    child.link_code = code
+# ---------- the family code, for the children ----------
+# Vaccines use the mother's family code (FS.family_code), the same one she shows for her pregnancy. Her consent covers
+# all her children at once, children registered later included; switching it off stops it for all of them.
+
+def connect_family(db: Session, caregiver_id: int) -> str:
+    code = FS.family_code(db, caregiver_id)
+    for c in db.scalars(select(Child).where(Child.caregiver_id == caregiver_id)).all():
+        c.facility_sync, c.link_code = True, code
     return code
 
 
-def revoke_code(db: Session, child: Child) -> None:
-    if child.link_code:
-        row = db.scalar(select(FacilityLinkCode).where(FacilityLinkCode.code == child.link_code))
-        if row and row.revoked_at is None:
-            row.revoked_at = datetime.now(timezone.utc)
-    child.link_code = None
+def disconnect_family(db: Session, caregiver_id: int) -> None:
+    kids = db.scalars(select(Child).where(Child.caregiver_id == caregiver_id)).all()
+    codes = {c.link_code for c in kids if c.link_code}
+    for c in kids:
+        c.facility_sync, c.link_code = False, None
+    db.flush()
+    for code in codes:
+        FS.release_code(db, code)
 
 
-def _child_for(db: Session, link_code: str) -> Child:
+def family_is_connected(db: Session, caregiver_id: int) -> bool:
+    return db.scalar(select(Child.id).where(Child.caregiver_id == caregiver_id, Child.facility_sync.is_(True))) is not None
+
+
+def _first(name: str | None) -> str:
+    return _flat((name or "").split(" ")[0])
+
+
+def _child_for(db: Session, link_code: str, who: dict | None = None) -> Child:
+    """The child behind a code. A family code can cover several children: the Patient's birthDate (and name, for twins)
+    picks the one. A birthDate that fits none of them is refused, so a wrong code never lands on another child."""
+    who = who or {}
     code = normalize_code(link_code)
-    c = db.scalar(select(Child).where(Child.link_code == code))
-    if c is not None and c.facility_sync:
-        return c
-    row = db.scalar(select(FacilityLinkCode).where(FacilityLinkCode.code == code))
-    if c is not None or (row is not None and row.child_id is not None):
-        raise SyncError(403, "The mother has not allowed vaccines to be shared with this code (consent withdrawn or a new code "
-                             "made). Ask her for her child's current code")
-    if row is not None:
-        raise SyncError(422, "This code belongs to a pregnancy, not a child: use the child's code from the Buku KIA page")
-    raise SyncError(404, "No child with this link code")
+    kids = db.scalars(select(Child).where(Child.link_code == code)).all()
+    on = [c for c in kids if c.facility_sync]
+    if not on:
+        if kids or db.scalar(select(FacilityLinkCode.id).where(FacilityLinkCode.code == code)) is not None:
+            raise SyncError(403, "The mother has not allowed her children's vaccines to be shared with this code (consent "
+                                 "withdrawn, a new code made, or only her pregnancy is shared). Ask her for her current code")
+        raise SyncError(404, "No child with this link code")
+    if who.get("birth_date"):
+        on = [c for c in on if c.birth_date == who["birth_date"]]
+        if not on:
+            raise SyncError(404, f"No child born on {who['birth_date'].isoformat()} shares this code: check the code and "
+                                 "Patient.birthDate")
+    if len(on) > 1 and who.get("name"):
+        named = [c for c in on if _first(c.name) == _first(who["name"])]
+        on = named or on
+    if len(on) > 1:
+        raise SyncError(422, f"This family code covers {len(on)} children: send the child's Patient.birthDate "
+                             "(and Patient.name for twins)")
+    return on[0]
 
 
 # ---------- FHIR in ----------
@@ -115,7 +136,7 @@ def _occurrence(r: dict) -> date:
     return dt.date()
 
 
-def parse_bundle(bundle) -> tuple[str, list[dict]]:
+def parse_bundle(bundle) -> tuple[str, list[dict], dict]:
     """The child's link code and the doses from an immunisation Bundle."""
     try:
         return _parse(bundle)
@@ -125,7 +146,25 @@ def parse_bundle(bundle) -> tuple[str, list[dict]]:
         raise SyncError(422, f"The Bundle is not well-formed FHIR ({type(e).__name__})") from e
 
 
-def _parse(bundle) -> tuple[str, list[dict]]:
+def _patient_who(patient: dict) -> dict:
+    """The child's birth date and name from the Patient, used to pick the child under a family code."""
+    who = {}
+    bd = patient.get("birthDate")
+    if bd is not None:
+        try:
+            who["birth_date"] = date.fromisoformat(str(bd)[:10])
+        except ValueError:
+            raise SyncError(422, "Patient.birthDate must be a date such as 2025-04-12")
+    for n in _list(patient.get("name")):
+        if isinstance(n, dict):
+            text = n.get("text") or " ".join(str(g) for g in _list(n.get("given")))
+            if text:
+                who["name"] = str(text)[:80]
+                break
+    return who
+
+
+def _parse(bundle) -> tuple[str, list[dict], dict]:
     if not isinstance(bundle, dict) or bundle.get("resourceType") != "Bundle":
         raise SyncError(422, "Expected a FHIR Bundle")
     entries = _list(bundle.get("entry"))
@@ -139,7 +178,8 @@ def _parse(bundle) -> tuple[str, list[dict]]:
     code = next((i["value"] for i in _list(patient.get("identifier")) if isinstance(i, dict) and i.get("system") == LINK_SYSTEM
                  and isinstance(i.get("value"), str) and i["value"].strip()), None)
     if not code:
-        raise SyncError(422, f"Patient needs an identifier with system {LINK_SYSTEM} (the child's NutriSense code)")
+        raise SyncError(422, f"Patient needs an identifier with system {LINK_SYSTEM} (the family's NutriSense code)")
+    who = _patient_who(patient)
     doses, seen = [], set()
     for _, r in res:
         if r.get("resourceType") != "Immunization":
@@ -171,13 +211,13 @@ def _parse(bundle) -> tuple[str, list[dict]]:
                       "performer": str(performer)[:120] if performer else None})
     if not doses and not seen:
         raise SyncError(422, "The Bundle holds no Immunization")
-    return code, doses
+    return code, doses, who
 
 
-def ingest(db: Session, facility: HealthFacility, link_code: str, doses: list[dict], actor=None) -> dict:
+def ingest(db: Session, facility: HealthFacility, link_code: str, doses: list[dict], actor=None, who: dict | None = None) -> dict:
     """Store the doses for the child behind `link_code` and update the Buku KIA. All or nothing: one bad dose and
     nothing is stored. Returns counts and the visits now complete."""
-    child = _child_for(db, link_code)
+    child = _child_for(db, link_code, who)
     today = datetime.now(FACILITY_TZ).date() + timedelta(days=1)  # a dose given today in eastern Indonesia
     for d in doses:
         if d["given_at"] is not None and not (child.birth_date <= d["given_at"] <= today):
@@ -255,9 +295,14 @@ def received(db: Session, child_id: int) -> dict[str, list[dict]]:
 
 
 # ---------- FHIR out (the demo portal builds what a SIMPUS system would send) ----------
-def build_bundle(link_code: str, doses: list[dict], facility: HealthFacility) -> dict:
+def build_bundle(link_code: str, doses: list[dict], facility: HealthFacility, birth_date: date | None = None, name: str | None = None) -> dict:
     patient_url = f"urn:uuid:{uuid.uuid4()}"
-    entries = [{"fullUrl": patient_url, "resource": {"resourceType": "Patient", "identifier": [{"system": LINK_SYSTEM, "value": link_code}]}}]
+    patient = {"resourceType": "Patient", "identifier": [{"system": LINK_SYSTEM, "value": link_code}]}
+    if name:
+        patient["name"] = [{"text": name}]
+    if birth_date:
+        patient["birthDate"] = birth_date.isoformat()
+    entries = [{"fullUrl": patient_url, "resource": patient}]
     for d in doses:
         _, name = VACCINES[d["code"]]
         entries.append({"fullUrl": f"urn:uuid:{uuid.uuid4()}", "resource": {

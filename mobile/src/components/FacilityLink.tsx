@@ -92,6 +92,7 @@ function CodeBox({ code, onQr }: { code: string; onQr: () => void }) {
           {code}
         </Text>
       </View>
+      <Text style={{ color: colors.muted, fontSize: 13, marginTop: 6, textAlign: 'center' }}>{t('flSameCode')}</Text>
       <Button variant="secondary" icon="qr-code" title={t('flShowQr')} onPress={onQr} />
     </>
   );

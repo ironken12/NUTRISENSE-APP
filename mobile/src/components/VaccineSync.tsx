@@ -13,8 +13,9 @@ import { Text } from './Text';
 import { Bubble, Button, Card, ErrorBox, IconChip, Row, StatusPill } from './ui';
 
 /**
- * Buku KIA: the child's link to the Puskesmas, so vaccines arrive by themselves (FHIR Immunization).
- * Mother: consent (off), or her code and QR to show once at the immunisation desk (on). Staff: one line, never the code.
+ * Buku KIA: the family's link to the Puskesmas, so vaccines arrive by themselves (FHIR Immunization).
+ * Mother: one consent for all her children (off); her family code and QR, the same as for her pregnancy, until the first
+ * vaccine arrives (on); then one calm line with the code a tap away. Staff: one line, never the code.
  */
 export function VaccineSyncCard({ childId, sync, caregiver, onChanged }: { childId: number | string; sync?: ChildLink; caregiver: boolean; onChanged: () => void }) {
   const { t, lang } = useAuth();
@@ -25,9 +26,9 @@ export function VaccineSyncCard({ childId, sync, caregiver, onChanged }: { child
   const [justLinked, setJustLinked] = useState(false);
   const enabled = link?.enabled ?? sync?.enabled ?? false;
 
-  // Only the mother asks for her code; staff never see it.
+  // Only the mother asks for her code (and her children's names for the consent); staff never see it.
   useEffect(() => {
-    if (!caregiver || !sync?.enabled) return;
+    if (!caregiver) return;
     api<ChildLink>(`/api/children/${childId}/link`).then(setLink).catch(() => undefined);
   }, [caregiver, childId, sync?.enabled]);
 
@@ -89,7 +90,7 @@ export function VaccineSyncCard({ childId, sync, caregiver, onChanged }: { child
         </Row>
         <View style={{ backgroundColor: '#fff', borderRadius: radius.md, padding: 12, marginTop: 12, gap: 4 }}>
           <Text style={{ fontWeight: '800', fontSize: 14 }}>{t('vsConsentTitle')}</Text>
-          <Text style={{ fontSize: 14, lineHeight: 20 }}>{t('vsConsentText')}</Text>
+          <Text style={{ fontSize: 14, lineHeight: 20 }}>{t('vsConsentText').replace('{names}', (link?.children ?? []).join(', ') || '…')}</Text>
         </View>
         {error && <ErrorBox message={error} />}
         <Button icon="link" title={t('vsAgree')} onPress={() => void set(true)} loading={busy} />
@@ -97,6 +98,39 @@ export function VaccineSyncCard({ childId, sync, caregiver, onChanged }: { child
     );
 
   const code = link?.code;
+  const sheetEl = code ? (
+    <LinkCodeSheet code={code} facility={facility} visible={sheet} onClose={() => setSheet(false)} title="vsSheetTitle" body="vsSheetBody" />
+  ) : null;
+
+  // Vaccines already come in: one calm line; the code and the switch are a tap away.
+  if (last && !justLinked)
+    return (
+      <Card>
+        <Row style={{ gap: 10 }}>
+          <IconChip emoji="🏥" tone="blue" size={40} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ fontWeight: '800' }}>✓ {t('vsOnTitle')}</Text>
+            <Text style={{ color: colors.muted, fontSize: 13 }}>
+              {facility ? `${facility} · ` : ''}
+              {t('vsLastSync')} {formatDate(last, lang)}
+            </Text>
+          </View>
+        </Row>
+        <Row style={{ gap: 8, marginTop: 8 }}>
+          {code ? (
+            <View style={{ flex: 1 }}>
+              <Button small variant="secondary" icon="qr-code" title={t('vsCodeBtn')} onPress={() => setSheet(true)} />
+            </View>
+          ) : null}
+          <View style={{ flex: 1 }}>
+            <Button small variant="ghost" title={t('vsOff')} onPress={confirmOff} loading={busy} />
+          </View>
+        </Row>
+        {error && <ErrorBox message={error} />}
+        {sheetEl}
+      </Card>
+    );
+
   return (
     <Card>
       {justLinked && <Bubble mood="cheer">{t('vsLinkedNow')}</Bubble>}
@@ -105,6 +139,11 @@ export function VaccineSyncCard({ childId, sync, caregiver, onChanged }: { child
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={{ fontWeight: '800', fontSize: 17 }}>{t('vsOnTitle')}</Text>
           <StatusPill status="ok" label={t('vsOn')} />
+          {link?.children && link.children.length > 1 ? (
+            <Text style={{ color: colors.muted, fontSize: 13 }}>
+              {t('vsAllKids')} {link.children.join(', ')}
+            </Text>
+          ) : null}
           {facility || last ? (
             <Text style={{ color: colors.muted, fontSize: 13 }}>
               {facility ?? ''}
@@ -126,7 +165,7 @@ export function VaccineSyncCard({ childId, sync, caregiver, onChanged }: { child
             <Text style={{ flex: 1, color: colors.muted, fontSize: 13.5, lineHeight: 19 }}>{t('vsShowCode')}</Text>
           </Row>
           <Button variant="secondary" icon="qr-code" title={t('vsShowQr')} onPress={() => setSheet(true)} />
-          <LinkCodeSheet code={code} facility={facility} visible={sheet} onClose={() => setSheet(false)} title="vsSheetTitle" body="vsSheetBody" />
+          {sheetEl}
         </>
       ) : null}
       {error && <ErrorBox message={error} />}
