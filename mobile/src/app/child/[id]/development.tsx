@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Text } from '../../../components/Text';
-import { Bubble, Card, ErrorBox, H2, Loading, Row, Screen, StatusPill } from '../../../components/ui';
+import { Bubble, Button, Card, ErrorBox, H2, Loading, Row, Screen, StatusPill } from '../../../components/ui';
 import { api, errorText } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
 import type { Child, Development } from '../../../lib/types';
@@ -13,29 +13,45 @@ import { colors, radius, statusColor, tones } from '../../../theme';
 /** Optional, simple development checklist per domain + this week's play ideas. Not a diagnostic screening. */
 export default function DevelopmentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { t } = useAuth();
+  const { t, user } = useAuth();
+  const [allBusy, setAllBusy] = useState(false);
   const child = useApi<Child>(`/api/children/${id}`);
   const dev = useApi<Development>(`/api/children/${id}/development`);
   const [error, setError] = useState<string | null>(null);
   const name = child.data?.name.split(' ')[0] ?? '';
 
-  const answer = async (key: string, achieved: boolean) => {
+  const save = async (answers: Record<string, boolean>) => {
     setError(null);
     try {
-      dev.setData(await api<Development>(`/api/children/${id}/development`, { body: { answers: { [key]: achieved } } }));
+      dev.setData(await api<Development>(`/api/children/${id}/development`, { body: { answers } }));
     } catch (e) {
       setError(errorText(e));
     }
   };
+  const answer = (key: string, achieved: boolean) => save({ [key]: achieved });
 
   const d = dev.data;
   if (!d) return <Screen>{dev.error ? <ErrorBox message={dev.error} /> : <Loading />}</Screen>;
   const map = { on_track: 'ok', monitor: 'monitor', unknown: 'unknown' } as const;
+  // One tap for the common case (the child can do everything asked); the ones left unanswered only.
+  const unanswered = d.domains.flatMap((dom) => dom.items).filter((it) => it.achieved === null || it.achieved === undefined);
+  const markAll = async () => {
+    setAllBusy(true);
+    await save(Object.fromEntries(unanswered.map((it) => [it.key, true])));
+    setAllBusy(false);
+  };
 
   return (
     <Screen>
       <Bubble mood="happy">{d.band_months ? `${t('devIntro')} ${name} (${d.band_months} ${t('months')}).` : t('devTooYoung')}</Bubble>
       {error && <ErrorBox message={error} />}
+      {unanswered.length >= 2 && (
+        <Card tint={tones.blue.bg}>
+          <Button icon="checkmark-done" title={user?.role === 'caregiver' ? t('devAllBtn') : t('devAllBtnStaff')} loading={allBusy} onPress={() => void markAll()} />
+          <Text style={{ color: colors.muted, fontSize: 12.5, marginTop: 6 }}>{t('devAllNote')}</Text>
+        </Card>
+      )}
+      {user?.role === 'caregiver' && <Text style={{ color: colors.inkSoft, fontSize: 13.5, marginBottom: 12, marginHorizontal: 4 }}>👩‍⚕️ {t('devHelpers')}</Text>}
       {d.domains
         .filter((dom) => dom.items.length)
         .map((dom) => (

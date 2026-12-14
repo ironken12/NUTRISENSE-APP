@@ -235,6 +235,10 @@ class KiaIn(BaseModel):
     given_at: date | None = None
 
 
+class KiaBulkIn(BaseModel):
+    item_keys: list[str] = Field(min_length=1, max_length=40)
+
+
 class AsiIn(BaseModel):
     day: date | None = None
     asi_only: bool

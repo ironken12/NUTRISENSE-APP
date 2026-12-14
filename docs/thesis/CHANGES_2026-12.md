@@ -236,3 +236,33 @@ stunting (HAZ -3.9), stunting (-2.5), at risk (-1.1) and not stunted (+0.4), wit
 the same card with the question "Is this child stunted?".
 Files: `mobile/src/lib/status.ts` (`stuntingVerdict`), `mobile/src/components/AssessmentView.tsx` (`StuntingCheck`),
 `mobile/src/lib/i18n.ts`.
+
+## Step 14. Buku KIA filled in one tap, or by the Kader
+
+Before, a mother had to tick every vaccine, vitamin A capsule, deworming dose and development milestone one by one.
+Now:
+
+- **One tap for everything due.** When two or more KIA items are due or missed, the Buku KIA screen shows "Tidak
+  perlu isi satu per satu", the list of those items and **"Ya, tandai semua"**. Each item is recorded on its
+  scheduled date (not today), and any one that turns out not to have been given can still be undone on its own. The
+  mother is asked to check the list against her paper Buku KIA. Items not yet due are never marked.
+- **Someone she knows can fill it in.** The Kader (and the health office or doctor) could already open a child's Buku
+  KIA; the same one-tap button works for them, worded "Apakah semua ini sudah diberikan, sesuai Buku KIA anak ini?".
+  Each recorded item now shows who recorded it ("dicatat Kader Martha Lay"), so the mother sees what was filled in
+  for her. A note on her screen says the Kader or midwife can record these at the posyandu. The demo data's past
+  immunisations are now recorded by the child's Kader.
+- **Development checklist.** "Anak saya sudah bisa semua" answers every unanswered milestone for the child's age
+  as "Ya, sudah bisa"; she then changes only the ones the child cannot do yet. A note says the Kader can fill it in
+  with her at the posyandu.
+
+Not done: immunisations are not yet received automatically from the Puskesmas or SATUSEHAT (FHIR `Immunization`).
+The facility link already receives antenatal visits this way, so it is the natural next step.
+
+API: `POST /api/children/{id}/kia/bulk` with `{"item_keys": [...]}`; the KIA schedule rows gain `recorded_by`
+(`{id, name, role}` or null). New backend test `test_kia_filled_by_kader_and_marked_in_one_tap`.
+Files: `backend/app/routers/child_care.py`, `backend/app/schemas.py`, `backend/app/seed.py`, `backend/tests/test_ntt.py`,
+`mobile/src/app/child/[id]/kia.tsx`, `mobile/src/app/child/[id]/development.tsx`, `mobile/src/lib/types.ts`,
+`mobile/src/lib/i18n.ts`, `docs/LECTURER_GUIDE.md`.
+
+The guided tour (separate repository) got the same one-tap KIA and milestone buttons, and its triage, growth and
+pregnancy screens now explain z-scores, LiLA, Hb, blood pressure, 1T/2T and K1–K6 in plain words for parents.

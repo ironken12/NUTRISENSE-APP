@@ -149,6 +149,32 @@ def test_child_kia_asi_and_local_services(client, auth):
     assert detail["posyandu"]["date"] and detail["facility"]["phone"]
 
 
+def test_kia_filled_by_kader_and_marked_in_one_tap(client, auth):
+    """A mother sees which items the Kader recorded for her, and can mark the rest at once from her paper Buku KIA."""
+    h = auth("ibu.maria@nutrisense.id")
+    kids = client.get("/api/children", headers=h).json()
+    s, child = next((client.get(f"/api/children/{c['id']}/kia", headers=h).json(), c) for c in kids
+                    if any(r["status"] == "overdue" for r in client.get(f"/api/children/{c['id']}/kia", headers=h).json()["immunization"]))
+    rows = {r["key"]: r for g in ("immunization", "vitamin_a", "deworming") for r in s[g]}
+    done = [r for r in rows.values() if r["status"] == "done"]
+    assert done and all(r["recorded_by"] and r["recorded_by"]["role"] == "kader" for r in done)
+    open_keys = [k for k, r in rows.items() if r["status"] in ("due", "overdue")]
+    later = next(k for k, r in rows.items() if r["status"] == "upcoming")
+    s = client.post(f"/api/children/{child['id']}/kia/bulk", headers=h, json={"item_keys": open_keys + [later, "nope"]}).json()
+    rows = {r["key"]: r for g in ("immunization", "vitamin_a", "deworming") for r in s[g]}
+    for k in open_keys:
+        assert rows[k]["status"] == "done" and rows[k]["given_at"] == min(rows[k]["target_date"], date.today().isoformat())
+        assert rows[k]["recorded_by"]["role"] == "caregiver"
+    assert rows[later]["status"] == "upcoming"
+    # Sending it again changes nothing; an empty list is refused.
+    again = client.post(f"/api/children/{child['id']}/kia/bulk", headers=h, json={"item_keys": open_keys}).json()
+    assert {r["key"]: r["given_at"] for r in again["immunization"]} == {r["key"]: r["given_at"] for r in s["immunization"]}
+    assert client.post(f"/api/children/{child['id']}/kia/bulk", headers=h, json={"item_keys": []}).status_code == 422
+    # Another family's mother cannot mark this child's book.
+    other = auth("ibu.sarah@nutrisense.id")
+    assert client.post(f"/api/children/{child['id']}/kia/bulk", headers=other, json={"item_keys": open_keys}).status_code in (403, 404)
+
+
 def test_two_t_badge_and_oedema(client, auth):
     h = auth("ibu.maria@nutrisense.id")
     kids = {c["name"]: c for c in client.get("/api/children", headers=h).json()}

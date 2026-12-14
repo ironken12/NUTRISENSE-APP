@@ -10,7 +10,7 @@ from ..ai import kia
 from ..database import get_db
 from ..deps import get_child, get_current_user
 from ..models import BreastfeedingLog, Child, KiaRecord, Region, User
-from ..schemas import AsiIn, KiaIn
+from ..schemas import AsiIn, KiaBulkIn, KiaIn
 from ..services.common import audit, notify
 from ..services.local import facility, next_posyandu
 
@@ -23,10 +23,24 @@ def _given(db: Session, child_id: int) -> dict[str, date]:
     return {r.item_key: r.given_at for r in db.scalars(select(KiaRecord).where(KiaRecord.child_id == child_id)).all()}
 
 
+def _view(db: Session, child: Child) -> dict:
+    """The schedule, with who recorded each item, so a mother sees what the Kader or midwife filled in for her."""
+    recs = db.scalars(select(KiaRecord).where(KiaRecord.child_id == child.id)).all()
+    s = kia.schedule(child.birth_date, {r.item_key: r.given_at for r in recs})
+    ids = {r.recorded_by_id for r in recs if r.recorded_by_id}
+    users = {u.id: u for u in db.scalars(select(User).where(User.id.in_(ids))).all()} if ids else {}
+    by = {r.item_key: users.get(r.recorded_by_id) for r in recs}
+    for group in ("immunization", "vitamin_a", "deworming"):
+        for row in s[group]:
+            u = by.get(row["key"])
+            row["recorded_by"] = {"id": u.id, "name": u.full_name, "role": u.role} if u else None
+    return s
+
+
 @router.get("/children/{child_id}/kia")
 def kia_schedule(child_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     child = get_child(child_id, db, user)
-    return kia.schedule(child.birth_date, _given(db, child.id))
+    return _view(db, child)
 
 
 @router.post("/children/{child_id}/kia")
@@ -44,7 +58,29 @@ def kia_mark(child_id: int, body: KiaIn, user: User = Depends(get_current_user),
         r.given_at = on
     audit(db, user, "kia_record", "child", child.id, item=body.item_key)
     db.commit()
-    return kia.schedule(child.birth_date, _given(db, child.id))
+    return _view(db, child)
+
+
+@router.post("/children/{child_id}/kia/bulk")
+def kia_mark_many(child_id: int, body: KiaBulkIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Mark several items at once as given on schedule (each on its target date), e.g. "all vaccines so far, as in the
+    paper Buku KIA". Items not yet due, unknown keys and items already recorded are left alone."""
+    child = get_child(child_id, db, user)
+    today = date.today()
+    s = kia.schedule(child.birth_date, _given(db, child.id), today)
+    open_rows = {r["key"]: r for g in ("immunization", "vitamin_a", "deworming") for r in s[g] if r["status"] in ("due", "overdue")}
+    added = []
+    for key in dict.fromkeys(body.item_keys):
+        r = open_rows.get(key)
+        if r is None:
+            continue
+        on = min(max(date.fromisoformat(r["target_date"]), child.birth_date), today)
+        db.add(KiaRecord(child_id=child.id, item_key=key, given_at=on, recorded_by_id=user.id))
+        added.append(key)
+    if added:
+        audit(db, user, "kia_record_bulk", "child", child.id, items=",".join(added))
+        db.commit()
+    return _view(db, child)
 
 
 @router.delete("/children/{child_id}/kia/{item_key}")
@@ -54,7 +90,7 @@ def kia_undo(child_id: int, item_key: str, user: User = Depends(get_current_user
     if r:
         db.delete(r)
         db.commit()
-    return kia.schedule(child.birth_date, _given(db, child.id))
+    return _view(db, child)
 
 
 def asi_view(db: Session, child: Child, today: date | None = None) -> dict:

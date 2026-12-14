@@ -185,6 +185,8 @@ export interface KiaItem {
   target_date: string;
   status: VisitStatus;
   given_at: string | null;
+  /** Who marked it: the Kader or a health worker can fill the book in for the family. */
+  recorded_by?: { id: number; name: string; role: string } | null;
 }
 
 export interface KiaSchedule {

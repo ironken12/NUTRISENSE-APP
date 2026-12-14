@@ -20,13 +20,14 @@ const ageLabel = (m: number, lang: 'id' | 'en') => (m === 0 ? (lang === 'id' ? '
 /** Jadwal KIA: imunisasi by age, vitamin A (Feb & Aug) and obat cacing, each with its status and one action. */
 export default function KiaScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { t, lang } = useAuth();
+  const { t, lang, user } = useAuth();
   const sync = useSync();
   const child = useApi<Child>(`/api/children/${id}`);
   const q = useApi<KiaSchedule>(`/api/children/${id}/kia`);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [allVitA, setAllVitA] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
   const s = q.data;
   if (!s || !child.data) return <Screen>{q.error ? <ErrorBox message={q.error} onRetry={q.reload} /> : <Loading />}</Screen>;
   const name = child.data.name.split(' ')[0];
@@ -64,6 +65,25 @@ export default function KiaScreen() {
       { text: t('undoLbl'), style: 'destructive', onPress: () => void undo(r) },
     ]);
   };
+  // Everything whose time has come and is not marked yet: one tap marks it all as given on schedule.
+  const open = [...s.immunization, ...s.vitamin_a, ...s.deworming].filter((r) => r.status === 'due' || r.status === 'overdue');
+  const markAll = async () => {
+    setBulkBusy(true);
+    setError(null);
+    try {
+      q.setData(await api<KiaSchedule>(`/api/children/${id}/kia/bulk`, { body: { item_keys: open.map((r) => r.key) } }));
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+  const caregiver = user?.role === 'caregiver';
+  // "dicatat Kader Martha": shown when someone else filled the item in.
+  const byLine = (r: KiaItem) =>
+    r.recorded_by && r.recorded_by.id !== user?.id
+      ? ` · ${t('recordedBy')} ${r.recorded_by.name}`
+      : '';
   const kader = child.data.care_team?.find((m) => m.role === 'kader');
   const posyandu = child.data.posyandu;
   // Missed first (with what to do next), then due now, then later, then done.
@@ -91,7 +111,7 @@ export default function KiaScreen() {
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={{ fontWeight: '700' }}>{title(r)}</Text>
               <Text style={{ color: colors.muted, fontSize: 12.5 }}>
-                {done && r.given_at ? `${t('givenOn')} ${formatDate(r.given_at, lang)}` : `${t('aroundDate')} ${formatDate(r.target_date, lang)}`}
+                {done && r.given_at ? `${t('givenOn')} ${formatDate(r.given_at, lang)}${byLine(r)}` : `${t('aroundDate')} ${formatDate(r.target_date, lang)}`}
               </Text>
             </View>
             <StatusPill status={st.key} label={st.label[lang]} />
@@ -136,6 +156,19 @@ export default function KiaScreen() {
         <Bubble mood="cheer">{`${name}: ${t('kiaComplete')} ✓`}</Bubble>
       )}
       {error && <ErrorBox message={error} />}
+
+      {open.length >= 2 && (
+        <Card tint={tones.blue.bg}>
+          <Text style={{ fontWeight: '900', fontSize: 16 }}>✨ {t('kiaBulkTitle')}</Text>
+          <Text style={{ marginTop: 4 }}>{caregiver ? t('kiaBulkAsk') : t('kiaBulkAskStaff')}</Text>
+          <Text style={{ color: colors.muted, fontSize: 13, marginTop: 6 }}>{open.map((r) => `• ${title(r)}`).join('\n')}</Text>
+          <View style={{ marginTop: 10 }}>
+            <Button icon="checkmark-done" title={`${t('kiaBulkBtn')} (${open.length})`} loading={bulkBusy} onPress={() => void markAll()} />
+          </View>
+          <Text style={{ color: colors.muted, fontSize: 12.5, marginTop: 6 }}>{t('kiaBulkNote')}</Text>
+        </Card>
+      )}
+      {caregiver && <Text style={{ color: colors.inkSoft, fontSize: 13.5, marginBottom: 12, marginHorizontal: 4 }}>👩‍⚕️ {t('kiaHelpers')}</Text>}
 
       <Section title={`💉 ${t('immunization')}`} right={<Text style={{ color: colors.muted, fontSize: 13 }}>{doneCount(s.immunization)}</Text>} />
       <Card>{rows(byStatus(s.immunization))}</Card>

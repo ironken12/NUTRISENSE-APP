@@ -150,7 +150,8 @@ def _kia(db: Session, child: Child, rng: random.Random, complete: float = 1.0, s
     for row in s["immunization"] + s["vitamin_a"] + s["deworming"]:
         if row["status"] in ("due", "overdue") and row["key"] not in skip and rng.random() < complete:
             when = min(date.fromisoformat(row["target_date"]) + timedelta(days=rng.randint(0, 10)), date.today())
-            db.add(KiaRecord(child_id=child.id, item_key=row["key"], given_at=when))
+            # Recorded by the Kader at the posyandu, as in the field: the mother does not have to fill it in herself.
+            db.add(KiaRecord(child_id=child.id, item_key=row["key"], given_at=when, recorded_by_id=child.kader_id))
 
 
 def _stock(locker: Locker, **items: int) -> None:
