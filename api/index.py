@@ -80,7 +80,8 @@ from app.main import app, prepare  # noqa: E402  (Vercel serves `app`)
 
 # Seeding the demo data commits in several steps. If a start is stopped half-way (e.g. by the platform's time limit),
 # the next start would see users and skip seeding, leaving children without results. So a completed seed is marked,
-# and on PostgreSQL a partial one (users but no mark) is wiped and seeded again. A completed demo is never touched.
+# and on PostgreSQL a partial one (users but no mark) is wiped and seeded again. A completed demo is never seeded again;
+# demo data added by later versions reaches it once, through seed.upgrade_demo (called by prepare).
 _SEED_MARK = "DEMO_SEED_COMPLETE"
 
 
