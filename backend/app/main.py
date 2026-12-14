@@ -31,9 +31,10 @@ def prepare() -> None:
     ensure_columns()
     with SessionLocal() as db:
         if settings.seed_demo_data:
-            from .seed import seed_if_empty
+            from .seed import seed_if_empty, upgrade_demo
 
-            seed_if_empty(db)
+            if not seed_if_empty(db):
+                upgrade_demo(db)
         model_registry.get_active(db)  # registers the thesis model (ifls5-lr-1) if it is not the active run yet
 
 

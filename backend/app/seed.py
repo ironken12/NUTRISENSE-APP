@@ -154,6 +154,51 @@ def _kia(db: Session, child: Child, rng: random.Random, complete: float = 1.0, s
             db.add(KiaRecord(child_id=child.id, item_key=row["key"], given_at=when, recorded_by_id=child.kader_id))
 
 
+def _family_vaccines(db: Session, adel: Child, budi: Child, pkm: HealthFacility) -> None:
+    """Maria's children share her family code; Adel's vaccines came from Puskesmas Baumata's system."""
+    for kid in (adel, budi):
+        kid.facility_sync, kid.link_code = True, "NS-7KQ2MP"
+    adel.linked_facility_id = pkm.id
+    last = None
+    for rec in db.scalars(select(KiaRecord).where(KiaRecord.child_id == adel.id, KiaRecord.item_key.like("imm_%"))).all():
+        for v in vaccine_sync.VISIT_VACCINES[rec.item_key]:
+            db.add(ChildImmunization(child_id=adel.id, facility_id=pkm.id, external_id=f"SIMPUS-BMT-{rec.item_key}-{vaccine_sync._slug(v)}",
+                                     vaccine=v, item_key=rec.item_key, given_at=rec.given_at, performer="Bidan Yohana Seran"))
+        rec.facility_id, rec.recorded_by_id = pkm.id, None
+        last = max(last or rec.given_at, rec.given_at)
+    if last:
+        adel.last_sync_at = datetime.combine(last, datetime.min.time(), tzinfo=timezone.utc)
+
+
+def upgrade_demo(db: Session) -> bool:
+    """Bring demo data seeded by an older version up to date, once (a kept database, e.g. the online demo, is never
+    seeded again). Adds what newer versions seed: Buku KIA records made by the Kader, and Maria's family code for her
+    children with Adel's vaccines from Puskesmas Baumata. Does nothing on a fresh seed, on a non-demo database, if it
+    already ran, or if Maria has switched the link off or changed her children's links herself."""
+    maria = db.scalar(select(User).where(User.email == "ibu.maria@nutrisense.id"))
+    code = db.scalar(select(FacilityLinkCode).where(FacilityLinkCode.code == "NS-7KQ2MP"))
+    if maria is None or code is None or code.revoked_at is not None:
+        return False
+    kids = {c.name: c for c in db.scalars(select(Child).where(Child.caregiver_id == maria.id)).all()}
+    adel, budi = kids.get("Adel Fanggidae"), kids.get("Budi Fanggidae")
+    if adel is None or budi is None or any(c.facility_sync or c.link_code for c in kids.values()):
+        return False
+    if db.scalar(select(ChildImmunization.id).limit(1)) is not None:
+        return False
+    pkm = db.scalar(select(HealthFacility).where(HealthFacility.api_key_hash == facility_sync.hash_key("demo-puskesmas-baumata-key")))
+    if pkm is None:
+        return False
+    log.info("Upgrading the demo data: Kader-recorded Buku KIA, family code and vaccines from the Puskesmas")
+    if code.user_id is None:
+        code.user_id = maria.id
+    for rec, kader_id in db.execute(select(KiaRecord, Child.kader_id).join(Child, Child.id == KiaRecord.child_id)
+                                    .where(KiaRecord.recorded_by_id.is_(None), KiaRecord.facility_id.is_(None))).all():
+        rec.recorded_by_id = kader_id
+    _family_vaccines(db, adel, budi, pkm)
+    db.commit()
+    return True
+
+
 def _stock(locker: Locker, **items: int) -> None:
     for key, qty in items.items():
         locker.inventory.append(InventoryItem(item_key=key, quantity=qty, reserved=0, restock_threshold=3 if locker.kind == "locker" else 20))
@@ -351,18 +396,7 @@ def seed_if_empty(db: Session) -> bool:
     maria_p.last_sync_at = datetime.combine(maria_p.hpht + timedelta(weeks=18), datetime.min.time(), tzinfo=timezone.utc)
     # Her children's vaccines are shared too (one consent for all her children). Adel's came from Puskesmas Baumata's
     # system (FHIR Immunization): nobody ticked them by hand. Budi's earlier ones were recorded by the Kader.
-    for kid in (c1, c2):
-        kid.facility_sync, kid.link_code = True, "NS-7KQ2MP"
-    c1.linked_facility_id = pkm.id
-    last = None
-    for rec in db.scalars(select(KiaRecord).where(KiaRecord.child_id == c1.id, KiaRecord.item_key.like("imm_%"))).all():
-        for v in vaccine_sync.VISIT_VACCINES[rec.item_key]:
-            db.add(ChildImmunization(child_id=c1.id, facility_id=pkm.id, external_id=f"SIMPUS-BMT-{rec.item_key}-{vaccine_sync._slug(v)}",
-                                     vaccine=v, item_key=rec.item_key, given_at=rec.given_at, performer="Bidan Yohana Seran"))
-        rec.facility_id, rec.recorded_by_id = pkm.id, None
-        last = max(last or rec.given_at, rec.given_at)
-    if last:
-        c1.last_sync_at = datetime.combine(last, datetime.min.time(), tzinfo=timezone.utc)
+    _family_vaccines(db, c1, c2, pkm)
     pregnancy(yuliana, soe, 33, 152.0, "smp", 2, [11, 16, 23, 29], [(16, 24.5, 11.8), (29, 25.0, 11.5)], 7, 0,
               {"place": "puskesmas", "transport": "ojek", "companion": "Suami"})
     oesapa_mother = _user(db, "ibu.agustina@nutrisense.id", "Ibu Agustina Lay", "caregiver", oesapa, "081300000004")
